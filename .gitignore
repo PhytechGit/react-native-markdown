@@ -1,0 +1,20 @@
+node_modules/
+packages/*/lib/
+.expo/
+dist/
+web-build/
+coverage/
+*.log
+.DS_Store
+.env*.local
+*.tgz
+.next/
+.source/
+.vercel/
+
+# AI tool and editor settings
+.claude/
+.cursor/
+CLAUDE.md
+CLAUDE.local.md
+.idea/

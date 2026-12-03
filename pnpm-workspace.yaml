@@ -1,0 +1,11 @@
+packages:
+  - packages/*
+  - example
+  - docs
+  - bench
+
+nodeLinker: hoisted
+
+allowBuilds:
+  "@parcel/watcher": false
+  esbuild: true
