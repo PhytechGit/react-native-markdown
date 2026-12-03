@@ -1,0 +1,200 @@
+import { createDocumentParser, parseMarkdown } from '@/core/parse';
+import type { BlockNode, ListNode } from '@/core/typescript/ast.types';
+
+const first = (source: string, componentNames?: string[]): BlockNode => {
+  const [block] = parseMarkdown(source, { componentNames }).blocks;
+  if (!block) {
+    throw new Error('no block parsed');
+  }
+  return block;
+};
+
+describe('parseMarkdown', () => {
+  it('parses headings with slug and direction', () => {
+    expect(first('## שלום *עולם*')).toMatchObject({
+      type: 'heading',
+      depth: 2,
+      slug: 'שלום-עולם',
+      direction: 'rtl',
+      children: [
+        { type: 'text', value: 'שלום ' },
+        { type: 'emphasis', children: [{ type: 'text', value: 'עולם' }] },
+      ],
+    });
+  });
+
+  it('parses inline formatting, links and decoded text', () => {
+    const block = first('A &amp; **b** ~~c~~ `d<e` [l](https://x.com "t") ![i](https://i.png)');
+    expect(block).toMatchObject({
+      type: 'paragraph',
+      children: [
+        { type: 'text', value: 'A & ' },
+        { type: 'strong' },
+        { type: 'text', value: ' ' },
+        { type: 'delete' },
+        { type: 'text', value: ' ' },
+        { type: 'inlineCode', value: 'd<e' },
+        { type: 'text', value: ' ' },
+        { type: 'link', url: 'https://x.com', title: 't' },
+        { type: 'text', value: ' ' },
+        { type: 'image', url: 'https://i.png', alt: 'i' },
+      ],
+    });
+  });
+
+  it('drops unsafe link urls', () => {
+    expect(first('[x](javascript:alert(1))')).toMatchObject({
+      children: [{ type: 'link', url: '' }],
+    });
+  });
+
+  it('turns soft breaks into spaces unless breaks is on', () => {
+    expect(first('a\nb')).toMatchObject({ children: [{ type: 'text', value: 'a b' }] });
+    expect(parseMarkdown('a\nb', { breaks: true }).blocks[0]).toMatchObject({
+      children: [{ type: 'text', value: 'a' }, { type: 'break' }, { type: 'text', value: 'b' }],
+    });
+  });
+
+  it('parses nested and task lists with document-order task indexes', () => {
+    const list = first('- [ ] one\n  - [x] nested\n- two\n\n3. x') as ListNode;
+    expect(list).toMatchObject({ type: 'list', ordered: false, start: 1, depth: 0 });
+    expect(list.items[0]).toMatchObject({ checked: false, taskIndex: 0 });
+    expect(list.items[0]?.children[1]).toMatchObject({
+      type: 'list',
+      depth: 1,
+      items: [{ checked: true, taskIndex: 1 }],
+    });
+    expect(list.items[1]).toMatchObject({ checked: null, taskIndex: null });
+    expect(parseMarkdown('- a\n\n3. x').blocks[1]).toMatchObject({ ordered: true, start: 3 });
+  });
+
+  it('parses tables with alignment and plain text', () => {
+    expect(first('| שם | b |\n|:-:|--:|\n| `x` | **y** |')).toMatchObject({
+      type: 'table',
+      align: ['center', 'right'],
+      direction: 'rtl',
+      header: [{ plainText: 'שם' }, { plainText: 'b' }],
+      rows: [[{ plainText: 'x' }, { plainText: 'y' }]],
+    });
+  });
+
+  it('parses code blocks with language, meta and closed state', () => {
+    expect(first('```ts title=a\nconst a = 1;\n```')).toMatchObject({
+      type: 'code',
+      lang: 'ts',
+      meta: 'title=a',
+      value: 'const a = 1;',
+      isClosed: true,
+      direction: 'ltr',
+    });
+    expect(first('```chart\n{"a":')).toMatchObject({ type: 'code', isClosed: false });
+  });
+
+  it('parses blockquotes and thematic breaks', () => {
+    const { blocks } = parseMarkdown('> quote\n\n---');
+    expect(blocks.map((block) => block.type)).toEqual(['blockquote', 'thematicBreak']);
+  });
+
+  it('assigns stable keys to blocks', () => {
+    const { blocks } = parseMarkdown('# a\n\npara\n\n- x');
+    expect(blocks.map((block) => block.key)).toEqual(['0', '1', '2']);
+  });
+
+  it('detects the document direction from the first strong block', () => {
+    expect(parseMarkdown('123\n\nשלום').direction).toBe('rtl');
+  });
+});
+
+describe('component syntax', () => {
+  it('parses container directives with markdown children', () => {
+    expect(first(':::callout{type=warning #a}\n**Careful** here\n:::\n\nafter')).toMatchObject({
+      type: 'component',
+      source: 'directive',
+      name: 'callout',
+      attributes: { type: 'warning', id: 'a' },
+      isClosed: true,
+      children: [{ type: 'paragraph' }],
+    });
+  });
+
+  it('marks unterminated container directives as open', () => {
+    expect(first(':::callout\nstreaming')).toMatchObject({ type: 'component', isClosed: false });
+  });
+
+  it('parses leaf directives', () => {
+    expect(first('::chart{type=bar data="[1,2]"}')).toMatchObject({
+      type: 'component',
+      name: 'chart',
+      attributes: { type: 'bar', data: '[1,2]' },
+      isClosed: true,
+    });
+  });
+
+  it('parses registered component tags only', () => {
+    expect(first('<Chart type="line" data={[1, 2]} />', ['Chart'])).toMatchObject({
+      type: 'component',
+      source: 'tag',
+      name: 'Chart',
+      attributes: { type: 'line', data: '[1, 2]' },
+      isClosed: true,
+    });
+    const unregistered = parseMarkdown('<Chart type="line" />').blocks;
+    expect(unregistered.some((block) => block.type === 'component')).toBe(false);
+  });
+
+  it('parses paired tags with markdown children', () => {
+    expect(first('<Card title="x">\n- a\n</Card>', ['Card'])).toMatchObject({
+      type: 'component',
+      children: [{ type: 'list' }],
+      isClosed: true,
+    });
+    expect(first('<Card title="x">\npartial', ['Card'])).toMatchObject({ isClosed: false });
+  });
+});
+
+describe('createDocumentParser', () => {
+  it('reuses unchanged leading blocks between parses', () => {
+    const parser = createDocumentParser();
+    const first = parser.parse('# A\n\npara one\n\npara');
+    const second = parser.parse('# A\n\npara one\n\npara two');
+    expect(second.blocks[0]).toBe(first.blocks[0]);
+    expect(second.blocks[1]).toBe(first.blocks[1]);
+    expect(second.blocks[2]).not.toBe(first.blocks[2]);
+    expect(second).toEqual(parseMarkdown('# A\n\npara one\n\npara two'));
+  });
+
+  it('re-creates blocks when link definitions change', () => {
+    const parser = createDocumentParser();
+    const first = parser.parse('See [x].\n\nend');
+    const second = parser.parse('See [x].\n\nend\n\n[x]: https://x.com');
+    expect(second.blocks[0]).not.toBe(first.blocks[0]);
+    expect(second.blocks[0]).toMatchObject({ children: [{}, { type: 'link' }, {}] });
+  });
+});
+
+describe('block direction', () => {
+  it('takes container direction from the first child with text, skipping code', () => {
+    const document = parseMarkdown('> ```\n> code\n> ```\n> שלום\n\n- 123\n- עברית');
+    expect(document.blocks.map((block) => block.direction)).toEqual(['rtl', 'rtl']);
+  });
+
+  it('detects table direction from header or body cells', () => {
+    expect(parseMarkdown('| 1 | 2 |\n|---|---|\n| שלום | x |').blocks[0]?.direction).toBe('rtl');
+  });
+});
+
+describe('paragraph interruption by extensions', () => {
+  it('still splits a paragraph at a directive, math block or footnote line', () => {
+    const types = parseMarkdown('text\n:::note\nin\n:::\nmore\n$$\nx\n$$\nend\n[^1]: n').blocks.map(
+      (block) => block.type,
+    );
+    expect(types).toEqual([
+      'paragraph',
+      'component',
+      'paragraph',
+      'math',
+      'paragraph',
+      'footnoteDefinition',
+    ]);
+  });
+});
