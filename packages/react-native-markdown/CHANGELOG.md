@@ -1,0 +1,17 @@
+# Changelog
+
+All notable changes to this package are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - Unreleased
+
+### Added
+
+- Markdown renderer for React Native and React Native Web, written in pure JS with no native modules. It covers CommonMark and GFM: headings, lists, task lists, tables, code, images, links, blockquotes and strikethrough.
+- Per-block right-to-left detection, with layouts that mirror correctly on native and on the web.
+- Custom components through `defineComponent`, with fenced, `:::directive` and `<Tag />` syntaxes, an error boundary and a streaming placeholder.
+- Streaming mode with incremental parsing, repair of partial Markdown, and an optional caret.
+- Built-in syntax highlighting for 18 language families, and five code themes.
+- GitHub alerts, footnotes, LaTeX math converted to Unicode, and in-document anchors.
+- Light and dark themes, `createTheme`, per-element style overrides, renderer overrides and `MarkdownProvider`.
+- Previews with `maxBlocks` and `truncatedFooter`.
+- `allowedImagePrefixes`, which loads images only from trusted URL prefixes.
