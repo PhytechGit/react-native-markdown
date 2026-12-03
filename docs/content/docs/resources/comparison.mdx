@@ -1,0 +1,135 @@
+---
+title: Comparison
+description: How this library compares with other React Native Markdown renderers, and when another one is the better fit.
+icon: Scale
+---
+
+There are several good ways to render Markdown in React Native. This page compares the most used ones, so you can pick the one that fits your app.
+
+<Callout type="info" title="Checked on December 3, 2026">
+  The details about other libraries come from their READMEs and their npm metadata on that date:
+  react-native-markdown-display 7.0.2, react-native-markdown-renderer 4.1.1, react-native-marked
+  8.3.4 and react-native-enriched-markdown 1.2.0. "Not documented" means the README doesn't
+  mention the feature. It may still be possible with custom code. If anything here is wrong or
+  out of date, please [open an issue](https://github.com/PhytechGit/react-native-markdown/issues)
+  and we'll fix it.
+</Callout>
+
+## At a glance
+
+<FeatureMatrix />
+
+## The libraries
+
+### react-native-markdown-display
+
+The long-time default for React Native, built on `markdown-it`. Its `style` and `rules` props allow deep customization, and `markdown-it` plugins add syntax. Its README now says that it is no longer actively maintained, and recommends react-native-enriched-markdown instead. The last release, 7.0.2, is from December 2023 and still uses `markdown-it` 10.
+
+**Consider it if** an existing app already uses it and you don't need new features. The [migration notes](#migrating) below cover the move.
+
+### react-native-markdown-renderer
+
+The original `markdown-it` renderer for React Native, revived in 2026 with version 4: TypeScript, `markdown-it` 14, React 18 and React Native 0.73 or newer. It is CommonMark compatible, accepts any `markdown-it` plugin, and has `style`, `rules`, `onLinkPress`, a preview mode and an image URL allowlist. Since version 4, images use the built-in `Image` and no longer size themselves. The README suggests a custom `image` rule for that. The README doesn't mention streaming, right-to-left text or syntax highlighting.
+
+**Consider it if** you want plain CommonMark with the `markdown-it` plugin ecosystem.
+
+### react-native-marked
+
+A maintained renderer built on `marked`. It renders into a `FlatList`, or returns the elements from a `useMarkdown` hook so you can use your own list. You customize it with a `Renderer` class, a theme and styles, and it renders registered React components written as JSX-style tags. It needs `react-native-svg`, and its latest version needs React Native 0.76 or newer. HTML is shown as plain text.
+
+**Consider it if** you render long, static documents and want them virtualized in a `FlatList`.
+
+### react-native-enriched-markdown
+
+A native renderer from Software Mansion, built on the `md4c` parser. The platform lays out the text, which gives native text selection and fast rendering. It supports streaming, right-to-left text, tree-sitter highlighting and typeset LaTeX math, runs on iOS, Android, macOS and the web, and also ships a rich text input. It requires the New Architecture, doesn't run in Expo Go, and downloads native assets for highlighting and math when it is installed.
+
+**Consider it if** you use the New Architecture and a development build, want native text selection, and don't need your own React components inside the content.
+
+## Benchmarks
+
+The same AI-style answer, with headings, lists, a table and code, rendered by each library. Measured on December 3, 2026.
+
+<BenchmarkHighlights />
+
+### While the answer streams
+
+Settled blocks are never parsed or rendered again, so the cost per chunk stays flat. The other libraries re-render the whole document on every chunk, and their cost grows with the answer.
+
+<BenchmarkChart id="streamingRender" />
+
+<BenchmarkChart id="componentsPerChunk" />
+
+### For finished content
+
+When a document is rendered once, the libraries are close. `react-native-markdown-renderer` mounts slightly faster, and `react-native-marked` parses faster because it skips building a tree. Syntax highlighting is most of the extra first-render cost here, and only this library does it.
+
+<BenchmarkChart id="initialRender" />
+
+<BenchmarkChart id="parse" />
+
+### Method
+
+- **Setup.** Jest with React Native's test renderer, React 19.3 in development mode, Node 24, Apple M4 Pro. There is no device, layout or Hermes, so trust the ratios more than the absolute numbers.
+- **Documents.** 2k, 8k and 32k characters, streamed in 20-character chunks. Medians of repeated runs, after warm-up.
+- **Versions.** react-native-markdown-renderer 4.1.1, react-native-markdown-display 7.0.2, react-native-marked 8.3.4.
+- **react-native-marked** renders through a `FlatList`. The benchmark renders every row; on a device, virtualization makes its first render cheaper.
+- **react-native-enriched-markdown** is native, so it can't run in this benchmark.
+- **Reproduce it.** Run `pnpm --filter bench start` in the repository. The method and every table are in [`bench/README.md`](https://github.com/PhytechGit/react-native-markdown/tree/main/bench).
+
+<Accordions type="single">
+  <Accordion title="All numbers as tables">
+
+**Streaming render**, time per chunk:
+
+| Library | 8k answer | 32k answer | Components rendered per chunk (32k) |
+| --- | --: | --: | --: |
+| **@phytech/react-native-markdown**, `streaming` | **0.23 ms** | **0.62 ms** | **25** |
+| react-native-markdown-renderer 4.1.1 | 3.05 ms | 11.7 ms | 1,344 |
+| react-native-markdown-display 7.0.2 | 3.83 ms | 14.0 ms | 1,270 |
+| react-native-marked 8.3.4 | 3.75 ms | 16.1 ms | 1,959 |
+
+**One-off work**, complete 32k document:
+
+| Library | Parse | Initial render |
+| --- | --: | --: |
+| **@phytech/react-native-markdown** | 2.13 ms | 24.8 ms (18.7 ms with `highlighter={false}`) |
+| react-native-markdown-renderer 4.1.1 | 2.34 ms | 20.5 ms |
+| react-native-markdown-display 7.0.2 | 2.23 ms | 23.5 ms |
+| react-native-marked 8.3.4 | 1.25 ms (lexer only) | 25.2 ms |
+
+  </Accordion>
+</Accordions>
+
+## Why this library
+
+We built `@phytech/react-native-markdown` for AI chat in production apps, where a few things matter at once:
+
+- **It runs everywhere.** Pure JS with no native modules: Expo Go, the old and new architectures, and the web, with no prebuild.
+- **Streaming is designed in.** Finished blocks are settled and skip re-rendering, half-typed Markdown is repaired, and unfinished components show a placeholder. See [Performance](/docs/guides/performance).
+- **Your React components in the content.** A model can emit a chart, a card or a button, and it renders as your component, with your theme. See [Custom components](/docs/guides/custom-components).
+- **Right-to-left text works.** Every block detects its own direction, so Hebrew, Arabic and mixed answers read correctly. See [Right-to-left](/docs/guides/rtl).
+
+## Migrating
+
+Moving from react-native-markdown-display or react-native-markdown-renderer is usually a small change: replace the import and map the props.
+
+```tsx
+// Before
+<Markdown style={{ body: { color: '#333' }, heading1: { fontSize: 28 } }}>{text}</Markdown>
+
+// After
+import { Markdown } from '@phytech/react-native-markdown';
+
+<Markdown theme={{ colors: { text: '#333' } }} styles={{ heading1: { fontSize: 28 } }}>
+  {text}
+</Markdown>;
+```
+
+| Before                                           | After                                                                 |
+| ------------------------------------------------ | --------------------------------------------------------------------- |
+| `style`                                          | [`styles`](/docs/api/styles) for single elements, and the [theme](/docs/guides/theming) for colors and sizes used everywhere. |
+| `rules`                                          | [`renderers`](/docs/guides/renderer-overrides), keyed by node type.    |
+| `maxTopLevelChildren`, `topLevelMaxExceededItem` | [`maxBlocks`](/docs/api/markdown#content) and `truncatedFooter`.       |
+| `allowedImageHandlers`                           | [`allowedImagePrefixes`](/docs/guides/images#allowed-sources). A blocked image shows its alt text. Nothing is prepended to the URL. |
+| `onLinkPress`                                    | [`onLinkPress`](/docs/guides/links-and-anchors). Return `false` to cancel the default action. Returning nothing opens the link. |
+| `markdownit` and `plugins`                       | [Custom components](/docs/guides/custom-components) for new blocks. There is no `markdown-it` plugin support. |

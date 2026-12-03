@@ -1,0 +1,23 @@
+---
+title: Changelog
+description: Notable changes to @phytech/react-native-markdown, release by release.
+icon: ScrollText
+---
+
+The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). The source of truth is [`CHANGELOG.md`](https://github.com/PhytechGit/react-native-markdown/blob/main/packages/react-native-markdown/CHANGELOG.md) in the repository.
+
+## 0.1.0 (unreleased)
+
+The first public release.
+
+### Added
+
+- **Renderer.** Markdown for React Native and React Native Web, written in pure JS with no native modules. It covers CommonMark and GFM: headings, lists, task lists, tables, code, images, links, blockquotes and strikethrough.
+- **Right-to-left text.** Direction is detected per block, with layouts that mirror correctly on native and on the web. See [Right-to-left](/docs/guides/rtl).
+- **Custom components.** `defineComponent`, with fenced, `:::directive` and `<Tag />` syntaxes, an error boundary and a streaming placeholder. See [Custom components](/docs/guides/custom-components).
+- **Streaming.** Incremental parsing, repair of partial Markdown, and an optional caret. See [Streaming](/docs/guides/streaming).
+- **Syntax highlighting.** A built-in tokenizer for 18 language families, and five code themes. See [Syntax highlighting](/docs/guides/syntax-highlighting).
+- **Extended syntax.** GitHub [alerts](/docs/guides/alerts), [footnotes](/docs/guides/footnotes), LaTeX [math](/docs/guides/math) converted to Unicode, and in-document [anchors](/docs/guides/links-and-anchors#anchors).
+- **Customization.** Light and dark themes, `createTheme`, per-element style overrides, [renderer overrides](/docs/guides/renderer-overrides) and [`MarkdownProvider`](/docs/guides/provider).
+- **Previews.** `maxBlocks` renders only the first blocks, and `truncatedFooter` shows a "Read more" when content was cut. See [`Markdown`](/docs/api/markdown).
+- **Image allowlist.** `allowedImagePrefixes` loads images only from trusted sources. See [Images](/docs/guides/images#allowed-sources).

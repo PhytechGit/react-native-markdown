@@ -1,0 +1,80 @@
+---
+title: Contributing
+description: Set up the repository, run the playground and the docs, and get a pull request ready.
+icon: GitPullRequest
+---
+
+Thanks for helping improve `@phytech/react-native-markdown`. Bug reports, docs fixes and features are all welcome. For a larger change, open an issue first so we can agree on the approach.
+
+## Setup
+
+The repository is a pnpm workspace with three packages: the library, an Expo playground and this documentation site. It needs Node 24.
+
+```bash
+corepack enable    # provides the pnpm version pinned in package.json
+pnpm install
+pnpm example:web   # Expo playground at http://localhost:4500
+pnpm docs          # documentation site at http://localhost:4600
+```
+
+To run the playground on iOS or Android, use `pnpm example`.
+
+## Repository layout
+
+<Files>
+  <Folder name="packages/react-native-markdown" defaultOpen>
+    <Folder name="src/core" defaultOpen>
+      <File name="Parser, AST, streaming repair, highlighting and math. No React Native imports." />
+    </Folder>
+    <Folder name="src/renderer" defaultOpen>
+      <File name="React Native components, hooks, theme and styles." />
+    </Folder>
+    <Folder name="bench">
+      <File name="streaming.bench.ts" />
+    </Folder>
+  </Folder>
+  <Folder name="example">
+    <File name="Expo playground for iOS, Android and the web." />
+  </Folder>
+  <Folder name="docs">
+    <File name="This site, built with Next.js and Fumadocs." />
+  </Folder>
+  <Folder name="skills/react-native-markdown">
+    <File name="SKILL.md" />
+  </Folder>
+</Files>
+
+## Code conventions
+
+- Types live in `typescript/*.types.ts`, and constants live in `constants/*.constants.ts`.
+- Pure logic lives in utils, and every util has tests in the nearest `__tests__` folder.
+- Imports use the `@/` alias, with a blank line between package imports and internal imports. Biome enforces this order.
+- Styles are created with `StyleSheet.create`, never inline.
+- No `any`. Use precise types, generics, or `unknown` with narrowing.
+
+## Documentation
+
+- Pages live in `docs/content/docs` as MDX.
+- A fenced block written as ` ```md preview ` renders a live preview with the real library, next to its source. Add `rtl`, `streaming`, `dark` or `light` after `preview` to change how it renders.
+- Install commands go in ` ```npm ` blocks. They turn into pnpm, npm, yarn and bun tabs.
+- Every user-facing change needs a docs update in the same pull request.
+
+## Before opening a pull request
+
+```bash
+pnpm check:fix   # Biome lint and format
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+CI runs `pnpm check`, `pnpm build`, `pnpm typecheck`, `pnpm test` and the docs build on every pull request.
+
+### Performance
+
+Changes to the parser or the streaming path should keep `pnpm bench` at least as fast as before. Include the before and after tables in the pull request.
+
+## Commits and releases
+
+- Keep each pull request focused on one change.
+- Add an entry under `Unreleased` in `packages/react-native-markdown/CHANGELOG.md` for every user-facing change.

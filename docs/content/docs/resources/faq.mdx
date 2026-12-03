@@ -1,0 +1,168 @@
+---
+title: FAQ and troubleshooting
+description: Answers to common questions, and fixes for the setup problems people hit most often.
+icon: CircleQuestionMark
+---
+
+## General
+
+<Accordions type="single">
+  <Accordion title="Does it need native code, a prebuild or the New Architecture?">
+    No. The library is pure JS on top of React Native's own components, so it runs in Expo Go,
+    in bare apps on the old or new architecture, and on the web with React Native Web. Install
+    it and import it. There is no pod install and no rebuild.
+  </Accordion>
+  <Accordion title="Which React Native and React versions are supported?">
+    The peer dependencies are React 18 or newer and React Native 0.72 or newer. The library is
+    developed and tested on React Native 0.88 with React 19.
+  </Accordion>
+  <Accordion title="Can I render HTML?">
+    Not as HTML. Raw HTML blocks are shown as their text, with the tags stripped, and inline
+    tags are removed, except `<br>`, which becomes a line break. That keeps LLM output safe to
+    render. For structured widgets, use [custom components](/docs/guides/custom-components), which
+    include a JSX-like `<Tag />` syntax for the names you register.
+  </Accordion>
+  <Accordion title="Is Markdown from an LLM safe to render?">
+    The renderer never executes content. Links with unsafe protocols such as `javascript:` are
+    dropped, HTML is stripped, and custom components only render for names you register, with
+    props that your `parse` function validates. Images load from any URL unless you set
+    `allowedImagePrefixes`. Still treat links as untrusted, and check hosts in `onLinkPress`
+    before opening deep links that change data.
+  </Accordion>
+  <Accordion title="Can I get the AST without rendering?">
+    Yes. `parseMarkdown(source)` returns the typed document, and `createIncrementalParser()`
+    does the same for streaming text. Both work in Node, with no React Native. See
+    [Core API](/docs/api/core).
+  </Accordion>
+  <Accordion title="Why can't I select text across paragraphs?">
+    Each block is its own native text element, and React Native can't select across separate
+    text elements. Selection with `selectable` works within a block. Add a "Copy" action that
+    copies the source if users need the whole answer.
+  </Accordion>
+  <Accordion title="How do I render a chart from an AI answer?">
+    Register a component, for example `chart`, with `defineComponent`, and tell your model to
+    emit a ` ```chart ` fence with JSON props. See [Custom components](/docs/guides/custom-components)
+    and [LLM prompting](/docs/ai/llm-prompting).
+  </Accordion>
+</Accordions>
+
+## Troubleshooting
+
+<Accordions type="single">
+  <Accordion title="Changes to the library don't show up in my app">
+    Metro caches transformed files. Restart with a clean cache:
+
+    ```bash
+    pnpm expo start --clear
+    ```
+
+    In a monorepo that links the library from source, also make sure Metro watches the
+    library's folder. Expo's default config watches the workspace root, but a custom
+    `watchFolders` can leave it out.
+
+  </Accordion>
+  <Accordion title="Error: Invalid hook call, or hooks fail inside Markdown">
+    Two copies of React are loaded, usually in a monorepo where the app and a package each
+    install their own `react`. Check with:
+
+    ```bash
+    pnpm why react
+    ```
+
+    Every package should resolve the same version. Align the versions, or use
+    `nodeLinker: hoisted` in `pnpm-workspace.yaml` so there is one copy. Bundlers can also
+    alias `react` to a single path.
+
+  </Accordion>
+  <Accordion title="Error: Markdown blocks must be rendered inside <Markdown>">
+    A block component or renderer helper was rendered outside a `Markdown` tree, for example
+    by calling a renderer function from your own component. Render `CodeBlockView` and other
+    exported pieces only inside a `renderers` override, where the context exists.
+  </Accordion>
+  <Accordion title="On the web: 'react-native' could not be resolved, or styles are missing">
+    Outside Expo, the web bundler has to alias `react-native` to `react-native-web` and
+    prefer `.web.js` files. The library ships `.web` variants for direction styles and anchor
+    scrolling.
+
+    <Tabs items={['Next.js', 'Vite', 'Webpack']}>
+      <Tab value="Next.js">
+        ```js title="next.config.mjs"
+        export default {
+          transpilePackages: ['@phytech/react-native-markdown', 'react-native-web'],
+          turbopack: {
+            resolveAlias: { 'react-native': 'react-native-web' },
+            resolveExtensions: ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.jsx', '.js', '.mjs', '.json'],
+          },
+        };
+        ```
+      </Tab>
+      <Tab value="Vite">
+        ```ts title="vite.config.ts"
+        export default defineConfig({
+          resolve: {
+            alias: { 'react-native': 'react-native-web' },
+            extensions: ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.jsx', '.js', '.mjs', '.json'],
+          },
+        });
+        ```
+      </Tab>
+      <Tab value="Webpack">
+        ```js title="webpack.config.js"
+        module.exports = {
+          resolve: {
+            alias: { 'react-native$': 'react-native-web' },
+            extensions: ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.jsx', '.js', '.mjs', '.json'],
+          },
+        };
+        ```
+      </Tab>
+    </Tabs>
+
+    In Next.js, render `Markdown` in a client component. This site does exactly that for its
+    live examples. See [Expo and web](/docs/getting-started/expo-and-web).
+
+  </Accordion>
+  <Accordion title="Code blocks or math use the wrong font">
+    The defaults are Menlo on iOS, `monospace` on Android and a system monospace stack on the
+    web. Math uses Times New Roman on iOS, `serif` on Android, and Cambria Math or STIX Two on
+    the web. Custom fonts must be loaded first, for example with `expo-font`, then set in the
+    theme:
+
+    ```tsx
+    <Markdown theme={{ typography: { fontFamily: 'Inter', monoFontFamily: 'JetBrainsMono' } }}>
+      {text}
+    </Markdown>
+    ```
+
+    On Android, a custom font family usually needs a file per weight. Bold text falls back to
+    the regular file when the bold one isn't registered.
+
+  </Accordion>
+  <Accordion title="Hebrew or Arabic text is aligned to the wrong side">
+    Direction is detected per block from the first strong character, so a block that starts
+    with an English word or a number is laid out left to right. Force a direction for the
+    whole document with `direction="rtl"`. See [Right-to-left](/docs/guides/rtl).
+  </Accordion>
+  <Accordion title="Every message re-renders on each token">
+    A function is probably created inline: a `renderers` entry, a component definition or a
+    custom `highlighter`. Functions are compared by reference, so move them to module level. Also
+    check that each message in your list has a stable `key`. See [Performance](/docs/guides/performance).
+  </Accordion>
+  <Accordion title="A custom component shows as a code block">
+    The component's props failed to parse, or it threw while rendering, and the block fell
+    back to its source. Check that the name in the Markdown matches the key in `components`,
+    and that the JSON is valid. Tags use the capitalized name: a component registered as `chart` is written `<Chart />`.
+    In development, log errors from your `parse` function to see why.
+  </Accordion>
+  <Accordion title="An image doesn't appear">
+    The block shows the alt text when the size request fails, or when `allowedImagePrefixes`
+    blocks the URL. Check that the URL loads in a browser, that it uses `https` on iOS, that it
+    matches one of your allowed prefixes, and, for private images, that you pass `imageHeaders`.
+    An image inside a link, a heading or a table cell shows only its alt text. See
+    [Images](/docs/guides/images).
+  </Accordion>
+</Accordions>
+
+## Still stuck?
+
+Search the [issues](https://github.com/PhytechGit/react-native-markdown/issues), or open a new one with the Markdown source, a screenshot and your platform and versions.
