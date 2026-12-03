@@ -1,0 +1,67 @@
+import type { ImageStyle, TextStyle, ViewStyle } from 'react-native';
+
+export type MarkdownStyles = {
+  root: ViewStyle;
+  paragraph: TextStyle;
+  paragraphGroup: ViewStyle;
+  heading1: TextStyle;
+  heading2: TextStyle;
+  heading3: TextStyle;
+  heading4: TextStyle;
+  heading5: TextStyle;
+  heading6: TextStyle;
+  strong: TextStyle;
+  emphasis: TextStyle;
+  delete: TextStyle;
+  inlineCode: TextStyle;
+  link: TextStyle;
+  blockquote: ViewStyle;
+  blockquoteBar: ViewStyle;
+  blockquoteContent: ViewStyle;
+  list: ViewStyle;
+  listItem: ViewStyle;
+  listMarkerBox: ViewStyle;
+  listMarker: TextStyle;
+  listItemContent: ViewStyle;
+  taskCheckbox: ViewStyle;
+  taskCheckboxChecked: ViewStyle;
+  taskCheckmark: TextStyle;
+  codeBlock: ViewStyle;
+  codeBlockHeader: ViewStyle;
+  codeBlockLanguage: TextStyle;
+  codeBlockCopyButton: ViewStyle;
+  codeBlockCopyText: TextStyle;
+  codeBlockContent: ViewStyle;
+  codeBlockText: TextStyle;
+  table: ViewStyle;
+  tableRow: ViewStyle;
+  tableHeaderRow: ViewStyle;
+  tableStripedRow: ViewStyle;
+  tableCell: ViewStyle;
+  tableCellText: TextStyle;
+  tableHeaderCellText: TextStyle;
+  thematicBreak: ViewStyle;
+  image: ImageStyle;
+  imagePlaceholder: ViewStyle;
+  imageFallback: ViewStyle;
+  imageFallbackText: TextStyle;
+  componentPlaceholder: ViewStyle;
+  alert: ViewStyle;
+  alertBar: ViewStyle;
+  alertContent: ViewStyle;
+  alertTitle: TextStyle;
+  inlineMath: TextStyle;
+  mathBlock: ViewStyle;
+  mathBlockText: TextStyle;
+  footnoteReference: TextStyle;
+  footnotes: ViewStyle;
+  footnoteItem: ViewStyle;
+  footnoteLabel: TextStyle;
+  footnoteContent: ViewStyle;
+};
+
+export type MarkdownStyleKey = keyof MarkdownStyles;
+
+export type MarkdownStyleOverrides = {
+  [K in MarkdownStyleKey]?: MarkdownStyles[K];
+};

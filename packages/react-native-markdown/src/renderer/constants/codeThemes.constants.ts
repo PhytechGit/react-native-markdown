@@ -1,0 +1,136 @@
+import type { CodeTheme } from '@/renderer/typescript/codeTheme.types';
+
+const ITALIC = 'italic';
+
+export const GITHUB_LIGHT: CodeTheme = {
+  name: 'GitHub Light',
+  background: '#F6F8FA',
+  foreground: '#1F2328',
+  muted: '#59636E',
+  tokens: {
+    keyword: { color: '#CF222E' },
+    string: { color: '#0A3069' },
+    comment: { color: '#59636E', fontStyle: ITALIC },
+    number: { color: '#0550AE' },
+    function: { color: '#8250DF' },
+    type: { color: '#953800' },
+    property: { color: '#0550AE' },
+    operator: { color: '#CF222E' },
+    punctuation: { color: '#1F2328' },
+    tag: { color: '#116329' },
+    attribute: { color: '#0550AE' },
+    constant: { color: '#0550AE' },
+    variable: { color: '#953800' },
+    inserted: { color: '#116329' },
+    deleted: { color: '#82071E' },
+    meta: { color: '#8250DF' },
+  },
+};
+
+export const GITHUB_DARK: CodeTheme = {
+  name: 'GitHub Dark',
+  background: '#161B22',
+  foreground: '#E6EDF3',
+  muted: '#8B949E',
+  tokens: {
+    keyword: { color: '#FF7B72' },
+    string: { color: '#A5D6FF' },
+    comment: { color: '#8B949E', fontStyle: ITALIC },
+    number: { color: '#79C0FF' },
+    function: { color: '#D2A8FF' },
+    type: { color: '#FFA657' },
+    property: { color: '#79C0FF' },
+    operator: { color: '#FF7B72' },
+    punctuation: { color: '#E6EDF3' },
+    tag: { color: '#7EE787' },
+    attribute: { color: '#79C0FF' },
+    constant: { color: '#79C0FF' },
+    variable: { color: '#FFA657' },
+    inserted: { color: '#7EE787' },
+    deleted: { color: '#FFA198' },
+    meta: { color: '#D2A8FF' },
+  },
+};
+
+export const ONE_LIGHT: CodeTheme = {
+  name: 'One Light',
+  background: '#FAFAFA',
+  foreground: '#383A42',
+  muted: '#A0A1A7',
+  tokens: {
+    keyword: { color: '#A626A4' },
+    string: { color: '#50A14F' },
+    comment: { color: '#A0A1A7', fontStyle: ITALIC },
+    number: { color: '#986801' },
+    function: { color: '#4078F2' },
+    type: { color: '#C18401' },
+    property: { color: '#E45649' },
+    operator: { color: '#0184BC' },
+    punctuation: { color: '#383A42' },
+    tag: { color: '#E45649' },
+    attribute: { color: '#986801' },
+    constant: { color: '#986801' },
+    variable: { color: '#E45649' },
+    inserted: { color: '#50A14F' },
+    deleted: { color: '#E45649' },
+    meta: { color: '#4078F2' },
+  },
+};
+
+export const ONE_DARK: CodeTheme = {
+  name: 'One Dark',
+  background: '#282C34',
+  foreground: '#ABB2BF',
+  muted: '#5C6370',
+  tokens: {
+    keyword: { color: '#C678DD' },
+    string: { color: '#98C379' },
+    comment: { color: '#5C6370', fontStyle: ITALIC },
+    number: { color: '#D19A66' },
+    function: { color: '#61AFEF' },
+    type: { color: '#E5C07B' },
+    property: { color: '#E06C75' },
+    operator: { color: '#56B6C2' },
+    punctuation: { color: '#ABB2BF' },
+    tag: { color: '#E06C75' },
+    attribute: { color: '#D19A66' },
+    constant: { color: '#D19A66' },
+    variable: { color: '#E06C75' },
+    inserted: { color: '#98C379' },
+    deleted: { color: '#E06C75' },
+    meta: { color: '#61AFEF' },
+  },
+};
+
+export const DRACULA: CodeTheme = {
+  name: 'Dracula',
+  background: '#282A36',
+  foreground: '#F8F8F2',
+  muted: '#6272A4',
+  tokens: {
+    keyword: { color: '#FF79C6' },
+    string: { color: '#F1FA8C' },
+    comment: { color: '#6272A4', fontStyle: ITALIC },
+    number: { color: '#BD93F9' },
+    function: { color: '#50FA7B' },
+    type: { color: '#8BE9FD', fontStyle: ITALIC },
+    property: { color: '#8BE9FD' },
+    operator: { color: '#FF79C6' },
+    punctuation: { color: '#F8F8F2' },
+    tag: { color: '#FF79C6' },
+    attribute: { color: '#50FA7B' },
+    constant: { color: '#BD93F9' },
+    variable: { color: '#FFB86C' },
+    inserted: { color: '#50FA7B' },
+    deleted: { color: '#FF5555' },
+    meta: { color: '#FFB86C' },
+  },
+};
+
+export const CODE_THEMES = {
+  githubLight: GITHUB_LIGHT,
+  githubDark: GITHUB_DARK,
+  oneLight: ONE_LIGHT,
+  oneDark: ONE_DARK,
+  dracula: DRACULA,
+} as const satisfies Record<string, CodeTheme>;
