@@ -1,0 +1,107 @@
+---
+title: Alerts
+description: GitHub-style alerts render as soft, colored callouts with a title you can localize.
+icon: Megaphone
+---
+
+Alerts use the GitHub syntax: a blockquote whose first line is `[!NOTE]`, `[!TIP]`, `[!IMPORTANT]`, `[!WARNING]` or `[!CAUTION]`. They render as a colored bar, a title and the content, which can be any markdown.
+
+```md preview
+> [!NOTE]
+> Readings refresh every 15 minutes.
+
+> [!TIP]
+> Irrigate at night to reduce evaporation. Works with **bold**, `code` and [links](https://example.com).
+
+> [!IMPORTANT]
+> Irrigation windows are calculated per plot.
+
+> [!WARNING]
+> Pressure is dropping in valve 3.
+
+> [!CAUTION]
+> Do not irrigate during frost alerts.
+```
+
+## Syntax rules
+
+- The marker must be the first thing in the blockquote. Anything else stays a regular blockquote.
+- Markers are case-insensitive: `[!note]` works too.
+- Text can follow the marker on the same line, or start on the next line.
+- The content can hold several paragraphs, lists, code and tables.
+
+```md preview
+> [!WARNING] Two plots need attention:
+>
+> 1. **North**: moisture at 18%
+> 2. **East**: valve 3 pressure is low
+>
+> Review the schedule before tonight.
+```
+
+## Localized titles
+
+The titles come from `labels.alerts`. Override any subset, and the rest keep their English defaults:
+
+```tsx
+<Markdown
+  labels={{
+    alerts: { note: 'הערה', tip: 'טיפ', important: 'חשוב', warning: 'אזהרה', caution: 'זהירות' },
+  }}
+>
+  {text}
+</Markdown>
+```
+
+Each alert also detects its own direction, so a Hebrew alert puts its bar on the right:
+
+```md preview
+> [!TIP]
+> השקו בלילה כדי להפחית אידוי.
+```
+
+## Colors
+
+Each kind has its own color for the bar and the title, under `colors.alerts` in the theme. The defaults follow GitHub's palette in light and dark mode.
+
+```tsx
+<Markdown theme={{ colors: { alerts: { tip: '#16A34A', warning: '#EA580C' } } }}>{text}</Markdown>
+```
+
+| Style key      | Element                                   |
+| -------------- | ----------------------------------------- |
+| `alert`        | The row: the bar plus the content.        |
+| `alertBar`     | The colored bar. Its color comes from the theme. |
+| `alertContent` | The column with the title and content.    |
+| `alertTitle`   | The title. Its color comes from the theme. |
+
+## Custom alert rendering
+
+Alerts are a block type of their own, `alert`, with a `kind` field. Override the renderer to add icons or a different layout:
+
+```tsx
+const ICONS = { note: 'ℹ️', tip: '💡', important: '❗', warning: '⚠️', caution: '🛑' };
+
+<Markdown
+  renderers={{
+    alert: ({ node, renderBlocks, theme }) => (
+      <View style={[styles.alert, { borderColor: theme.colors.alerts[node.kind] }]}>
+        <Text>{ICONS[node.kind]}</Text>
+        <View style={styles.alertBody}>{renderBlocks(node.children)}</View>
+      </View>
+    ),
+  }}
+>
+  {text}
+</Markdown>;
+```
+
+<Callout>
+  Need tones that GitHub doesn't have, such as "success"? Register a `callout` component and
+  use the directive syntax, `:::callout{tone=success}`. See [Custom components](/docs/guides/custom-components).
+</Callout>
+
+## Related
+
+- [Accessibility](/docs/guides/accessibility): alerts are exposed with the `summary` role.
+- [Theme](/docs/api/theme)

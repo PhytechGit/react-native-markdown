@@ -1,0 +1,127 @@
+---
+title: Links and anchors
+description: Handle link presses yourself, keep the default Linking behavior, and jump to headings and footnotes inside the document.
+icon: Link
+---
+
+Links render as nested `Text`, so a link never breaks the line it sits in. Pressing a link opens it with `Linking.openURL`, unless your `onLinkPress` handler decides otherwise.
+
+```md preview
+Read the [React Native docs](https://reactnative.dev "Official docs"), email [the team](mailto:hello@example.com), or paste a bare URL like https://github.com.
+
+Jump to [the setup section](#setup) inside this document.
+
+## Setup
+
+Anchors point to a heading's slug.
+```
+
+## Handling presses
+
+`onLinkPress` receives the URL and an info object with the link's `title` and its plain `text`.
+
+- **Return nothing** to keep the default behavior: the link opens with `Linking.openURL`.
+- **Return `false`** to cancel the default and handle the link yourself.
+
+```tsx
+import { Markdown } from '@phytech/react-native-markdown';
+import { router } from 'expo-router';
+
+export const Answer = ({ text }: { text: string }) => (
+  <Markdown
+    onLinkPress={(url) => {
+      if (url.startsWith('https://app.example.com/')) {
+        router.push(url.replace('https://app.example.com', ''));
+        return false;
+      }
+    }}
+    onLinkLongPress={(url) => showShareSheet(url)}
+  >
+    {text}
+  </Markdown>
+);
+```
+
+| Callback          | Signature                                            | When it fires                                 |
+| ----------------- | ---------------------------------------------------- | --------------------------------------------- |
+| `onLinkPress`     | `(url, { title, text }) => boolean \| undefined`     | Every link press, before the default action.  |
+| `onLinkLongPress` | `(url, { title, text }) => void`                     | A long press on a link.                       |
+| `onAnchorPress`   | `(anchor) => void`                                   | An in-document link or a footnote reference.  |
+
+## Supported link syntax
+
+- Inline links with an optional title: `[text](https://example.com "Title")`.
+- Reference links: `[text][ref]` with `[ref]: https://example.com` elsewhere in the document.
+- GFM autolinks: bare `https://…` URLs and `<https://…>`, when `gfm` is on (the default).
+- Links can hold any inline Markdown, such as `**bold**` or `` `code` ``.
+
+## Anchors
+
+A link whose URL starts with `#` is an anchor. Every heading gets a slug, such as `## Setup` becoming `setup`, and footnotes get `footnote-<id>`. Pressing an anchor link:
+
+1. Calls `onLinkPress` first. Return `false` there to stop everything.
+2. Calls `onAnchorPress` with the decoded anchor, without the `#`.
+3. On the web, smoothly scrolls the matching element into view.
+
+On iOS and Android there is no DOM to scroll, so use `onAnchorPress` to scroll your own `ScrollView`. A `heading` renderer override can record where each heading is laid out:
+
+```tsx
+const scrollRef = useRef<ScrollView>(null);
+const positions = useRef(new Map<string, number>());
+
+<ScrollView ref={scrollRef}>
+  <Markdown
+    renderers={{
+      heading: ({ node, renderDefault }) => (
+        <View onLayout={(event) => positions.current.set(node.slug, event.nativeEvent.layout.y)}>
+          {renderDefault()}
+        </View>
+      ),
+    }}
+    onAnchorPress={(anchor) => {
+      const y = positions.current.get(anchor);
+      if (y !== undefined) scrollRef.current?.scrollTo({ y, animated: true });
+    }}
+  >
+    {text}
+  </Markdown>
+</ScrollView>;
+```
+
+The `y` from `onLayout` is relative to the heading's parent, which is the `Markdown` root for top-level headings. Add the root's own offset if `Markdown` is not the first child of the `ScrollView`.
+
+Slugs follow GitHub's rules: lowercase, with punctuation removed and spaces turned into dashes. Repeated headings get `-1`, `-2` suffixes. The same function is exported as `toSlug` if you need to build anchors yourself.
+
+## Security
+
+URLs are checked before they reach your handler. Only `http:`, `https:`, `mailto:`, `tel:` and `sms:` links, plus relative URLs and anchors, are kept. A `javascript:` or `data:` link keeps its text, but its URL is dropped, so pressing it does nothing and your handler is never called. Use `isSafeUrl` from the package to run the same check yourself.
+
+<Callout type="warn">
+  Markdown from an LLM is untrusted input. Even for safe protocols, validate hosts in
+  `onLinkPress` before you open deep links that perform actions in your app.
+</Callout>
+
+## Custom link rendering
+
+To change how links look or behave everywhere, override the `link` renderer. Call `renderDefault()` to keep the built-in link and wrap it, or render your own `Text`:
+
+```tsx
+<Markdown
+  renderers={{
+    link: ({ node, renderInline, styles }) => (
+      <Text style={styles.link} onPress={() => openInAppBrowser(node.url)}>
+        {renderInline(node.children)} ↗
+      </Text>
+    ),
+  }}
+>
+  {text}
+</Markdown>
+```
+
+See [Renderer overrides](/docs/guides/renderer-overrides) for every renderer you can replace.
+
+## Related
+
+- [Footnotes](/docs/guides/footnotes): references jump to their notes through the same anchor flow.
+- [`Markdown` props](/docs/api/markdown): the full callback reference.

@@ -1,0 +1,129 @@
+---
+title: Code blocks
+description: Fenced and inline code with a language label, an optional copy button, horizontal scrolling and left-to-right layout in every document.
+icon: SquareCode
+---
+
+Fenced code renders in a monospace block with a language label, built-in syntax highlighting and horizontal scrolling for long lines. Inline code gets a soft background that stays readable in light and dark mode.
+
+````md preview
+Call `parseMarkdown(source)` to get the AST without rendering anything.
+
+```ts
+import { parseMarkdown } from '@phytech/react-native-markdown';
+
+const document = parseMarkdown('# Hello **world**');
+console.log(document.blocks[0]?.type); // "heading"
+```
+
+    Indented code blocks work too,
+    without a language label.
+````
+
+## The copy button
+
+React Native has no clipboard API in core, and the library adds no native dependency. Pass `onCodeCopy` with the clipboard of your choice, and every code block shows a copy button:
+
+<Tabs items={['Expo', 'Bare React Native', 'Web']}>
+  <Tab value="Expo">
+    ```tsx
+    import * as Clipboard from 'expo-clipboard';
+
+    <Markdown onCodeCopy={(code) => Clipboard.setStringAsync(code)}>{text}</Markdown>;
+    ```
+  </Tab>
+  <Tab value="Bare React Native">
+    ```tsx
+    import Clipboard from '@react-native-clipboard/clipboard';
+
+    <Markdown onCodeCopy={(code) => Clipboard.setString(code)}>{text}</Markdown>;
+    ```
+  </Tab>
+  <Tab value="Web">
+    ```tsx
+    <Markdown onCodeCopy={(code) => navigator.clipboard.writeText(code)}>{text}</Markdown>
+    ```
+  </Tab>
+</Tabs>
+
+The handler receives `(code, language)`, where `language` is the fence's language or `null`. After a press, the button reads `labels.copied` for 1.5 seconds, then goes back to `labels.copy`. Localize both labels:
+
+```tsx
+<Markdown labels={{ copy: 'העתק', copied: 'הועתק' }} onCodeCopy={copy}>{text}</Markdown>
+```
+
+The header row, with the language label and the copy button, appears only when the block has a language or `onCodeCopy` is set.
+
+## Always left to right
+
+Code is laid out left to right, even inside a Hebrew or Arabic document, so indentation and operators read correctly:
+
+````md preview
+## דוגמת קוד
+
+הקוד נשאר משמאל לימין:
+
+```js
+const greeting = 'שלום עולם';
+console.log(greeting);
+```
+````
+
+## Highlighting and themes
+
+Highlighting uses a small built-in tokenizer with no dependencies, covering 18 language families. Pick a code theme per color scheme, or pass your own `highlighter`. Set `highlighter={false}` to render plain monospace text. See [Syntax highlighting](/docs/guides/syntax-highlighting) for languages, themes and custom highlighters.
+
+## Code fences as components
+
+When a fence's language matches a registered component, such as ```` ```chart ````, the block renders that component instead of code. If the component's props fail to parse, or it throws, the block falls back to a regular code block. See [Custom components](/docs/guides/custom-components).
+
+## Streaming
+
+A fence that is still open while a response streams in renders as a code block right away, and lines appear as they arrive. Markers inside it, such as `**`, are left alone, because the repair step knows the text is inside a fence.
+
+## Reusing the default code block
+
+`CodeBlockView` is exported, so a custom renderer can wrap the default rendering, for example to add a "Run" button:
+
+```tsx
+import { CodeBlockView, Markdown } from '@phytech/react-native-markdown';
+
+<Markdown
+  renderers={{
+    code: ({ node }) => (
+      <View>
+        <CodeBlockView node={node} />
+        {node.lang === 'sql' ? <RunQueryButton query={node.value} /> : null}
+      </View>
+    ),
+  }}
+>
+  {text}
+</Markdown>;
+```
+
+<Callout type="warn">
+  A `code` renderer replaces fenced components too. Call `renderDefault()` for languages you
+  don't handle, so `chart` and other registered components keep working.
+</Callout>
+
+## Styling
+
+| Style key            | Element                                    |
+| -------------------- | ------------------------------------------ |
+| `codeBlock`          | The outer block, with the code theme's background. |
+| `codeBlockHeader`    | The row with the language label and copy button. |
+| `codeBlockLanguage`  | The language label.                        |
+| `codeBlockCopyButton`| The copy button.                           |
+| `codeBlockCopyText`  | The copy button's label.                   |
+| `codeBlockContent`   | The padded, horizontally scrolling content. |
+| `codeBlockText`      | The code text.                             |
+| `inlineCode`         | Inline code.                               |
+
+Fonts come from `typography.monoFontFamily` and `typography.codeFontSize` (14 by default).
+
+## Related
+
+- [Syntax highlighting](/docs/guides/syntax-highlighting)
+- [Custom components](/docs/guides/custom-components)
+- [Renderer overrides](/docs/guides/renderer-overrides)

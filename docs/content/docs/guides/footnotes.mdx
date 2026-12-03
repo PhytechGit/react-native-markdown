@@ -1,0 +1,72 @@
+---
+title: Footnotes
+description: Footnote references render as superscript numbers, and the notes are listed at the end of the document in reference order.
+icon: Superscript
+---
+
+Footnotes keep long answers readable: sources and side notes move to the end, and the text keeps small superscript markers. Tap a marker to jump to its note.
+
+```md preview
+Crop water stress is measured from trunk diameter changes[^dendro], and soil sensors add the missing context[^soil]. Both feed the irrigation model[^dendro].
+
+[^dendro]: Dendrometers measure micro-variations in the trunk.
+[^soil]: Moisture, temperature and salinity at several depths.
+    Indented lines continue the same note.
+```
+
+## Syntax
+
+- A reference is `[^id]` anywhere in inline text. The `id` can be a number or a word, without spaces.
+- A definition is `[^id]: text` at the start of a line. Indent following lines by two to four spaces, or a tab, to continue the note.
+- A note can hold any Markdown: **bold**, links, code, even lists.
+
+## Numbering and order
+
+The notes are numbered in the order they are first referenced, not by their ids or by where the definitions sit. Referencing the same note twice reuses its number. Definitions that are never referenced are still listed, after the referenced ones.
+
+| Case                           | What renders                                          |
+| ------------------------------ | ----------------------------------------------------- |
+| Reference with a definition    | A superscript number, such as `¹`.                    |
+| Reference without a definition | The raw `[^id]` text, so nothing is silently lost.    |
+| Definition without a reference | Listed at the end, after the referenced notes.        |
+
+Footnotes are always on. They do not depend on the `gfm` prop.
+
+## Jumping to a note
+
+A reference is pressable, with the `link` role. Pressing it goes through the same flow as an in-document link to `#footnote-<id>`:
+
+- `onAnchorPress` receives `footnote-<id>`, for example `footnote-dendro`.
+- On the web, the note scrolls into view.
+- On iOS and Android, scroll your own `ScrollView` from `onAnchorPress`. See [Links and anchors](/docs/guides/links-and-anchors#anchors).
+
+```tsx
+<Markdown onAnchorPress={(anchor) => anchor.startsWith('footnote-') && scrollToFootnotes()}>
+  {text}
+</Markdown>
+```
+
+## Streaming
+
+While an answer streams in, references can arrive before their definitions. Until the definition arrives, a reference shows as `[^id]`, and it turns into a number as soon as the note is parsed. If that flash bothers you, ask your model to define each note before the end of its paragraph, or hide unresolved references with a `paragraph` renderer.
+
+## Styling
+
+| Style key           | Element                                   |
+| ------------------- | ----------------------------------------- |
+| `footnoteReference` | The superscript marker in the text.       |
+| `footnotes`         | The list of notes at the end.             |
+| `footnoteItem`      | One note row: the number plus the content. |
+| `footnoteLabel`     | The note's number, such as `1.`.          |
+| `footnoteContent`   | The note's content column.                |
+
+```tsx
+<Markdown styles={{ footnotes: { opacity: 0.8 }, footnoteReference: { fontWeight: '600' } }}>
+  {text}
+</Markdown>
+```
+
+## Related
+
+- [Links and anchors](/docs/guides/links-and-anchors)
+- [Core API](/docs/api/core): `MarkdownDocument.footnotes` holds the ordered notes if you render them yourself.

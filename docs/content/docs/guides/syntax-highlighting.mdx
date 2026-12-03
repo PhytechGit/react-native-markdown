@@ -1,0 +1,156 @@
+---
+title: Syntax highlighting
+description: A built-in tokenizer with no dependencies, 18 language families and five code themes, and a hook for bringing your own highlighter.
+icon: Code
+---
+
+Code blocks are highlighted by default. The tokenizer ships with the library and is a set of sticky regular expressions per language. It has no dependencies, no WebAssembly and no async loading, so highlighted code shows on the first render.
+
+````md preview
+```tsx
+import { Markdown } from '@phytech/react-native-markdown';
+
+interface AnswerProps {
+  text: string;
+  isStreaming?: boolean;
+}
+
+// Renders an AI answer, with links opened in the app
+export const Answer = ({ text, isStreaming = false }: AnswerProps) => (
+  <Markdown streaming={isStreaming} onLinkPress={(url) => openInApp(url)}>
+    {text}
+  </Markdown>
+);
+```
+
+```python
+def needs_irrigation(moisture: float, threshold=0.2) -> bool:
+    """Return True when the plot is too dry."""
+    return moisture < threshold  # simple rule
+```
+````
+
+## Languages
+
+The fence language is matched without case, against these aliases:
+
+| Family | Aliases |
+| --- | --- |
+| JavaScript | `js` `javascript` `mjs` `cjs` `jsx` `node` |
+| TypeScript | `ts` `typescript` `mts` `cts` `tsx` |
+| Java | `java` |
+| Kotlin | `kotlin` `kt` `kts` |
+| Swift | `swift` |
+| Go | `go` `golang` |
+| Rust | `rust` `rs` |
+| C, C++ and Objective-C | `c` `h` `cpp` `c++` `cc` `cxx` `hpp` `objc` `objectivec` |
+| C# | `csharp` `cs` `c#` `dotnet` |
+| Python | `python` `py` `python3` |
+| Shell | `bash` `sh` `shell` `zsh` `console` `terminal` |
+| SQL | `sql` `postgres` `postgresql` `mysql` `sqlite` |
+| JSON | `json` `jsonc` `json5` |
+| YAML | `yaml` `yml` |
+| Markup | `html` `xml` `svg` `markup` `xhtml` `plist` `vue` |
+| CSS | `css` `scss` `sass` `less` |
+| Diff | `diff` `patch` |
+| Markdown | `markdown` `md` `mdx` |
+
+A fence with an unknown language, or with no language, renders as plain monospaced text. `getSupportedLanguages()` returns the full list of aliases at runtime.
+
+## Code themes
+
+Five themes are included. Each color scheme can use its own:
+
+```tsx
+import { DRACULA, Markdown, ONE_LIGHT } from '@phytech/react-native-markdown';
+
+<Markdown codeThemes={{ light: ONE_LIGHT, dark: DRACULA }}>{text}</Markdown>;
+```
+
+| Theme | Export |
+| --- | --- |
+| GitHub Light (the default for light) | `GITHUB_LIGHT` |
+| GitHub Dark (the default for dark) | `GITHUB_DARK` |
+| One Light | `ONE_LIGHT` |
+| One Dark | `ONE_DARK` |
+| Dracula | `DRACULA` |
+
+All five are also exported together as `CODE_THEMES`, an object keyed by `githubLight`, `githubDark`, `oneLight`, `oneDark` and `dracula`, which is handy for a theme picker.
+
+### Your own theme
+
+A `CodeTheme` sets the block's colors and one style for each token kind:
+
+```ts
+import type { CodeTheme } from '@phytech/react-native-markdown';
+
+export const SOLARIZED: CodeTheme = {
+  name: 'Solarized',
+  background: '#FDF6E3',
+  foreground: '#586E75',
+  muted: '#93A1A1',
+  tokens: {
+    keyword: { color: '#859900' },
+    string: { color: '#2AA198' },
+    comment: { color: '#93A1A1', fontStyle: 'italic' },
+    number: { color: '#D33682' },
+    function: { color: '#268BD2' },
+    type: { color: '#B58900' },
+    property: { color: '#268BD2' },
+    operator: { color: '#859900' },
+    punctuation: { color: '#586E75' },
+    tag: { color: '#268BD2' },
+    attribute: { color: '#B58900' },
+    constant: { color: '#CB4B16' },
+    variable: { color: '#CB4B16' },
+    inserted: { color: '#859900' },
+    deleted: { color: '#DC322F' },
+    meta: { color: '#6C71C4' },
+  },
+};
+```
+
+The code theme is part of the main theme, as `theme.code`, so you can also set it through [`theme`](/docs/guides/theming). `codeThemes` takes precedence for its color scheme.
+
+## Copy button and language label
+
+The block header shows the language, and also shows a copy button when you pass `onCodeCopy`. The library has no clipboard of its own, so it calls your function:
+
+```tsx
+import * as Clipboard from 'expo-clipboard';
+
+<Markdown
+  onCodeCopy={(code) => Clipboard.setStringAsync(code)}
+  labels={{ copy: 'העתק', copied: 'הועתק' }}
+>
+  {text}
+</Markdown>;
+```
+
+After a press, the button shows `labels.copied` for 1.5 seconds.
+
+## Bring your own highlighter
+
+`highlighter` replaces the tokenizer. It receives the code and the fence language, and returns lines of tokens:
+
+```ts
+type CodeHighlighter = (code: string, language: string | null) => CodeLine[];
+
+type CodeLine = { kind: HighlightKind; content: string }[];
+```
+
+Use it to wrap Prism, Shiki or a server-side highlighter. Map each token to one of the kinds: `keyword`, `string`, `comment`, `number`, `function`, `type`, `property`, `operator`, `punctuation`, `tag`, `attribute`, `constant`, `variable`, `inserted`, `deleted`, `meta` or `plain`.
+
+```tsx
+<Markdown highlighter={myHighlighter}>{text}</Markdown>
+```
+
+To turn highlighting off, pass `false`:
+
+```tsx
+<Markdown highlighter={false}>{text}</Markdown>
+```
+
+## Performance
+
+Highlighting is memoized for each block, by code and language. While [streaming](/docs/guides/streaming), only the open code block is tokenized again.

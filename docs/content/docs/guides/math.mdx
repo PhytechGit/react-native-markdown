@@ -1,0 +1,111 @@
+---
+title: Math
+description: Inline and block LaTeX, converted to readable Unicode text with no dependencies, WebView or native module.
+icon: Sigma
+---
+
+LLMs write math in LaTeX. The library converts it to Unicode text, with Greek letters, operators, fractions, roots, sub- and superscripts, so formulas read naturally inside normal `Text`, stream smoothly and need no WebView.
+
+```md preview
+Inline math like $E = mc^2$, $\alpha + \beta \le \gamma$ and $x_1, x_2, \ldots, x_n$ stays in the text flow.
+
+$$
+\sum_{i=1}^{n} x_i^2 \ge \frac{1}{n} \left( \sum_{i=1}^{n} x_i \right)^2
+$$
+
+$$
+\sqrt{a^2 + b^2} \approx \pi r^2 \cdot \Delta t
+$$
+
+Sets work too: $\forall x \in \mathbb{R}, \; x^2 \geq 0$.
+```
+
+## Syntax
+
+| Syntax            | Kind   | Notes                                                       |
+| ----------------- | ------ | ----------------------------------------------------------- |
+| `$…$`             | Inline | No space right after the opening `$` or before the closing one. |
+| `\(…\)`           | Inline | The form many models use by default.                        |
+| `$$…$$` on one line | Inline | Treated as inline when it sits inside a sentence.         |
+| `$$` on its own lines | Block | Centered in its own horizontally scrolling block.        |
+| `\[` and `\]` on their own lines | Block | Same as `$$`.                                |
+
+### Dollar amounts stay text
+
+The inline rules follow Pandoc, so prices don't turn into math: `$5 and $10` stays as written, because the closing `$` is followed by a digit. If your content is about money and never about math, turn parsing off with `math={false}`:
+
+```tsx
+<Markdown math={false}>{'The plan costs $5 and the add-on $10.'}</Markdown>
+```
+
+## What converts
+
+| LaTeX                        | Result            |
+| ---------------------------- | ----------------- |
+| `\alpha \beta \Gamma \Omega` | `α β Γ Ω`         |
+| `x^2`, `x_{i+1}`             | `x²`, `xᵢ₊₁`      |
+| `\frac{a+b}{2}`              | `(a+b)/2`         |
+| `\sqrt{x}`, `\sqrt[3]{x}`    | `√x`, `³√x`       |
+| `\le \ge \ne \approx \pm`    | `≤ ≥ ≠ ≈ ±`       |
+| `\sum \prod \int \infty`     | `∑ ∏ ∫ ∞`         |
+| `\mathbb{R}`, `\mathbb{N}`   | `ℝ`, `ℕ`          |
+| `\vec{v}`, `\hat{x}`         | `v⃗`, `x̂`          |
+| `\sin x`, `\log n`           | `sin x`, `log n`  |
+| `\text{speed}`               | `speed`           |
+| `\binom{n}{k}`               | `C(n, k)`         |
+
+Sizing commands such as `\left`, `\right` and `\big` are dropped, and spacing commands such as `\,` and `\quad` become spaces. Unknown commands keep their name without the backslash, so nothing disappears. When a character has no Unicode superscript or subscript, the converter keeps the `^` or `_`, and wraps anything longer than one word in parentheses: `x^{q+1}` becomes `x^(q+1)`.
+
+<Callout type="info">
+  Unicode conversion is a reading format, not typesetting. Matrices, aligned equations and
+  large stacked fractions render as flat text. For those, plug in a typesetting renderer, as
+  shown below.
+</Callout>
+
+## Full typesetting
+
+Override `math` and `inlineMath` to render with MathJax, KaTeX or any other engine. The node's `value` is the original LaTeX:
+
+```tsx
+import MathView from 'react-native-math-view';
+
+<Markdown
+  renderers={{
+    math: ({ node }) => <MathView math={node.value} />,
+    inlineMath: ({ node }) => <MathView math={node.value} style={styles.inline} />,
+  }}
+>
+  {text}
+</Markdown>;
+```
+
+The converter is exported as `convertLatex`, along with `toSuperscript` and `toSubscript`, if you want the same Unicode output elsewhere, such as in notifications.
+
+```ts
+import { convertLatex } from '@phytech/react-native-markdown';
+
+convertLatex('\\frac{1}{2} \\pi r^2'); // "1/2 π r²"
+```
+
+## Accessibility
+
+A math block exposes the original LaTeX as its accessibility label, because screen readers often read the LaTeX source more reliably than a run of Unicode symbols.
+
+## Streaming
+
+Math blocks render while they stream. A half-typed formula converts as far as it goes, and unbalanced braces are tolerated, so `\frac{a}{` shows `a/` until the denominator arrives.
+
+## Styling
+
+| Style key       | Element                                    |
+| --------------- | ------------------------------------------ |
+| `inlineMath`    | Inline math text.                          |
+| `mathBlock`     | The padded block container.                |
+| `mathBlockText` | The block's text.                          |
+
+Both use `typography.mathFontFamily`, a serif math font such as Cambria Math or STIX Two on the web, and Times New Roman on iOS.
+
+## Related
+
+- [Renderer overrides](/docs/guides/renderer-overrides)
+- [Core API](/docs/api/core): `convertLatex`.

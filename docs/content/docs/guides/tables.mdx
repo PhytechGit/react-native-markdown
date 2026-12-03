@@ -1,0 +1,94 @@
+---
+title: Tables
+description: GFM tables with content-aware column widths, column alignment, striped rows, inline formatting and horizontal scrolling.
+icon: Table
+---
+
+Tables follow the GitHub Flavored Markdown syntax. Column widths come from the content, wide tables scroll sideways, and narrow tables stretch to fill the container.
+
+```md preview
+| Plot  | Moisture | Trend | Action                         |
+| :---- | :------: | ----: | :----------------------------- |
+| North | 18%      | −4%   | **Irrigate** tonight           |
+| South | 31%      | +1%   | Hold                           |
+| East  | 24%      | −2%   | Monitor `valve-3`              |
+| West  | 27%      | 0%    | See [the report](https://example.com) |
+```
+
+## Alignment
+
+The separator row sets each column's alignment:
+
+| Separator | Alignment          |
+| --------- | ------------------ |
+| `:--`     | Left               |
+| `:-:`     | Center             |
+| `--:`     | Right              |
+| `---`     | Natural: follows the text direction |
+
+## Column widths
+
+Measuring text on React Native costs a render pass per cell, so the library estimates widths instead:
+
+1. Each column's width comes from its longest cell, using the font size and an average character width. Header cells count as bold.
+2. Each width is clamped between `layout.tableMinColumnWidth` (72) and `layout.tableMaxColumnWidth` (280). Longer text wraps inside the cell.
+3. If the columns are narrower than the container, they are scaled up proportionally to fill it. If they are wider, the table scrolls horizontally.
+
+Tune the limits with the theme:
+
+```tsx
+<Markdown theme={{ layout: { tableMinColumnWidth: 96, tableMaxColumnWidth: 220 } }}>
+  {text}
+</Markdown>
+```
+
+## Right-to-left tables
+
+A table whose text starts in Hebrew or Arabic is laid out right to left: the first column sits on the right, and columns without an explicit alignment follow the text direction.
+
+```md preview rtl
+| שם      | כמות | הערה        |
+| :------ | :--: | ----------: |
+| תפוחים  | 12   | **טריים**   |
+| בננות   | 7    | מיובאות     |
+```
+
+See [Right-to-left](/docs/guides/rtl) for how direction is detected.
+
+## Streaming
+
+While a response streams in, a table appears only after its separator row is complete. Before that, the half-typed header would otherwise flash as a paragraph of pipes. Rows then fill in as they arrive. See [Streaming](/docs/guides/streaming).
+
+## Styling
+
+| Style key             | Element                          |
+| --------------------- | -------------------------------- |
+| `table`               | The outer table container.       |
+| `tableHeaderRow`      | The header row.                  |
+| `tableRow`            | Every body row.                  |
+| `tableStripedRow`     | Every second body row, layered on `tableRow`. |
+| `tableCell`           | Each cell container.             |
+| `tableHeaderCellText` | Header cell text.                |
+| `tableCellText`       | Body cell text.                  |
+
+The stripe color comes from `colors.tableStripe`, and cell padding from `layout.tableCellPaddingX` and `layout.tableCellPaddingY`.
+
+```tsx
+<Markdown
+  theme={{ colors: { tableStripe: 'transparent' } }}
+  styles={{ tableHeaderCellText: { textTransform: 'uppercase', letterSpacing: 0.5 } }}
+>
+  {text}
+</Markdown>
+```
+
+## Tips
+
+- **Keep tables narrow on phones.** Three or four short columns read well. Ask your LLM to prefer lists when a table would need more columns.
+- **Cells are single-line markdown.** Bold, italics, code, links and math work inside cells, but block elements such as lists do not. That is a GFM rule, not a library limit.
+- **Need sorting or sticky headers?** Override the `table` renderer. The node holds `header`, `rows` and `align`, and every cell has a `plainText` field for sorting.
+
+## Related
+
+- [Renderer overrides](/docs/guides/renderer-overrides)
+- [Theme](/docs/api/theme)

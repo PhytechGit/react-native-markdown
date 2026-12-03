@@ -1,0 +1,92 @@
+---
+title: Accessibility
+description: Screen reader roles for every element, system font scaling, selectable text and localized labels.
+icon: PersonArmsSpread
+---
+
+Markdown structure carries meaning: headings organize a page, lists group items, and a checkbox has a state. The renderer maps that structure to native accessibility roles, so VoiceOver, TalkBack and web screen readers can navigate it.
+
+## Roles
+
+| Element                     | What assistive technology gets                                         |
+| --------------------------- | ---------------------------------------------------------------------- |
+| Headings                    | The `header` role, so users can jump from heading to heading.          |
+| Links and footnote markers  | The `link` role. A link's title, when present, becomes its accessibility hint. |
+| Lists and the footnote list | The `list` role.                                                       |
+| Task checkboxes             | The `checkbox` role with its `checked` state, read-only or pressable.  |
+| Table header row            | The `header` role.                                                     |
+| Images                      | The alt text as the label, and the `imagebutton` role when `onImagePress` is set. |
+| Loading images              | The alt text as the label on the placeholder.                         |
+| Alerts                      | The `summary` role.                                                    |
+| Math blocks                 | The original LaTeX as the label, which screen readers read more reliably than Unicode symbols. |
+| Copy buttons                | The `button` role, with the `labels.copy` text.                        |
+| Component placeholders      | The `progressbar` role while a custom component streams in.            |
+| Horizontal rules            | No role, so they are not announced.                                    |
+
+Ask your model, or your writers, for alt text on every image. An image without alt text has no label.
+
+## Font scaling
+
+Text follows the system font size by default, like any React Native `Text`. Two props control it for every text element:
+
+```tsx
+<Markdown allowFontScaling maxFontSizeMultiplier={1.6}>
+  {text}
+</Markdown>
+```
+
+| Prop                    | Default     | Description                                                   |
+| ----------------------- | ----------- | ------------------------------------------------------------- |
+| `allowFontScaling`      | `true`      | Follows the user's text size setting.                         |
+| `maxFontSizeMultiplier` | `undefined` | Caps the scale, for example `1.6` for at most 160%. No cap by default. |
+
+Prefer a cap over turning scaling off. Wide tables and code blocks scroll horizontally, so larger text stays usable there.
+
+## Selectable text
+
+Pass `selectable` to let users select and copy text in paragraphs, headings, lists, tables and code:
+
+```tsx
+<Markdown selectable>{text}</Markdown>
+```
+
+Each block is its own text element, so a selection covers one block at a time on iOS and Android. For "copy the whole answer", add your own button that copies the Markdown source.
+
+## Localized labels
+
+The few strings the library renders itself can all be translated:
+
+```tsx
+<Markdown
+  labels={{
+    copy: 'Copier',
+    copied: 'Copié',
+    alerts: { note: 'Remarque', tip: 'Astuce', warning: 'Attention' },
+  }}
+>
+  {text}
+</Markdown>
+```
+
+| Label           | Default      | Where it shows                       |
+| --------------- | ------------ | ------------------------------------ |
+| `copy`          | `Copy`       | The code block copy button.          |
+| `copied`        | `Copied`     | The copy button for 1.5 s after a press. |
+| `alerts.note`   | `Note`       | The title of `[!NOTE]` alerts.       |
+| `alerts.tip`    | `Tip`        | The title of `[!TIP]` alerts.        |
+| `alerts.important` | `Important` | The title of `[!IMPORTANT]` alerts. |
+| `alerts.warning`| `Warning`    | The title of `[!WARNING]` alerts.    |
+| `alerts.caution`| `Caution`    | The title of `[!CAUTION]` alerts.    |
+
+## Direction
+
+Right-to-left text is detected per block, so screen readers and text layout get the right direction for Hebrew, Arabic and mixed content. See [Right-to-left](/docs/guides/rtl).
+
+## Contrast
+
+The default light and dark themes use body text that meets WCAG AA contrast against their backgrounds. If you change `colors.text`, `colors.textMuted` or `colors.link`, check contrast again, especially for muted text in dark mode.
+
+## Related
+
+- [Theming](/docs/guides/theming)
+- [`Markdown` props](/docs/api/markdown)

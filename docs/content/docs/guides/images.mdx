@@ -1,0 +1,100 @@
+---
+title: Images
+description: Images size themselves from the source, fit the container, show a placeholder while loading and fall back to their alt text on errors.
+icon: Image
+---
+
+An image on its own line renders as a block. The library reads its natural size with `Image.getSize`, keeps the aspect ratio and never grows wider than the container.
+
+```md preview
+Mountains at dawn, loaded from the network:
+
+![Mountains at dawn](https://picsum.photos/id/1018/1200/700)
+
+A broken URL falls back to its alt text:
+
+![Field sensor diagram](https://example.invalid/missing.png)
+```
+
+## How images render
+
+| State   | What you see                                                                   |
+| ------- | ------------------------------------------------------------------------------ |
+| Loading | A soft placeholder block, `layout.imagePlaceholderHeight` tall (180 by default). |
+| Loaded  | The image at its natural width, capped at 100% of the container, with rounded corners. |
+| Error   | A bordered box with the alt text, or the URL when there is no alt text.        |
+
+Sizes are cached per URL once they load, so the same image renders at full size immediately the next time, for example when a chat message re-mounts.
+
+A paragraph that mixes text and images is split into separate pieces, so each image still renders as a full block between the text around it.
+
+## Pressing images
+
+Pass `onImagePress` to make images pressable. The image is then wrapped in a `Pressable` with the `imagebutton` role:
+
+```tsx
+<Markdown onImagePress={(url, alt) => openLightbox({ url, alt })}>{text}</Markdown>
+```
+
+## Authenticated images
+
+Images behind auth need headers on both the size request and the image request. Pass them once with `imageHeaders`:
+
+```tsx
+<Markdown imageHeaders={{ Authorization: `Bearer ${token}` }}>{text}</Markdown>
+```
+
+<Callout type="info">
+  `imageHeaders` is compared by value, so an inline object is fine. When the headers change,
+  for example after a token refresh, images measure themselves again.
+</Callout>
+
+## Allowed sources
+
+Markdown from a model or from users can point images anywhere, including tracking pixels. Pass `allowedImagePrefixes` to load images only from sources you trust:
+
+```tsx
+<Markdown allowedImagePrefixes={['https://cdn.example.com/', 'data:image/']}>{text}</Markdown>
+```
+
+Prefixes match the start of the URL and ignore case. A blocked image makes no request and shows its alt text, or nothing when it has none. Set it once on [`MarkdownProvider`](/docs/guides/provider) to cover the whole app.
+
+## Images inside other elements
+
+Images inside a table cell, a heading or a link render as their alt text, because those places are a single line of `Text`. To show a real image there, override the `inlineImage` renderer:
+
+```tsx
+<Markdown
+  renderers={{
+    inlineImage: ({ node }) => <Image source={{ uri: node.url }} style={styles.icon} />,
+  }}
+>
+  {text}
+</Markdown>
+```
+
+`Image` inside `Text` is supported on iOS and Android with a fixed size. Give the icon an explicit `width` and `height`.
+
+## Styling
+
+| Style key           | Element                         |
+| ------------------- | ------------------------------- |
+| `image`             | The loaded image.               |
+| `imagePlaceholder`  | The block shown while loading.  |
+| `imageFallback`     | The box shown when loading fails. |
+| `imageFallbackText` | The alt text in that box, and inline image alt text. |
+
+```tsx
+<Markdown styles={{ image: { borderRadius: 16 }, imagePlaceholder: { height: 240 } }}>
+  {text}
+</Markdown>
+```
+
+## Streaming
+
+While a response streams in, a half-typed image such as `![chart](https://exa` is hidden until its closing parenthesis arrives, so you never see a broken image flash. See [Streaming](/docs/guides/streaming).
+
+## Related
+
+- [Renderer overrides](/docs/guides/renderer-overrides): replace `inlineImage`, or the whole `paragraph` block.
+- [Styles](/docs/api/styles): every style key.

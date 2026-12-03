@@ -1,0 +1,115 @@
+---
+title: Lists and tasks
+description: Ordered, bulleted and nested lists, plus GFM task lists with checkboxes you can make interactive.
+icon: ListChecks
+---
+
+Lists render as real rows, with a fixed-width marker column and a content column, so wrapped lines stay aligned under the text and not under the bullet.
+
+```md preview
+1. Ordered lists keep their numbering
+2. They can hold **any** markdown, including `code`
+   - Nested bullets change shape per level
+     - Third level
+       - The shapes cycle after three levels
+3. Back at the top level
+
+A list can start at any number:
+
+5. Fifth step
+6. Sixth step
+```
+
+## Markers
+
+| List      | Marker                                                          |
+| --------- | --------------------------------------------------------------- |
+| Ordered   | `start + index` followed by a period, such as `5.`.             |
+| Bulleted  | `•` at the first level, `◦` at the second, `▪` at the third, then the cycle repeats. |
+| Task      | A checkbox instead of the marker.                               |
+
+The marker column is `layout.listMarkerWidth` wide (24 by default), and items are `layout.listItemSpacing` apart.
+
+## Task lists
+
+GFM task items start with `[ ]` or `[x]`:
+
+```md preview
+- [x] Install the package
+- [x] Render the first answer
+- [ ] Register a chart component
+- [ ] Ship it
+```
+
+By default the checkboxes are read-only, with the `checkbox` role and their checked state exposed to screen readers.
+
+### Interactive checkboxes
+
+Pass `onTaskToggle` to make them pressable. It receives the task's index and its new checked state:
+
+```tsx
+<Markdown onTaskToggle={(taskIndex, checked) => saveTask(taskIndex, checked)}>{text}</Markdown>
+```
+
+`taskIndex` counts every task in the document, in order, starting at 0, across separate lists and nesting levels. The library does not change the source for you. To persist a toggle, update the Markdown and render it again:
+
+```ts
+const TASK_MARKER_PATTERN = /^(\s*(?:[-*+]|\d+[.)])\s+)\[( |x|X)\]/gm;
+
+export const toggleTask = (source: string, taskIndex: number, checked: boolean) => {
+  let index = -1;
+  return source.replace(TASK_MARKER_PATTERN, (match, prefix: string) => {
+    index += 1;
+    return index === taskIndex ? `${prefix}[${checked ? 'x' : ' '}]` : match;
+  });
+};
+```
+
+```tsx
+const [source, setSource] = useState(initialMarkdown);
+
+<Markdown onTaskToggle={(index, checked) => setSource((s) => toggleTask(s, index, checked))}>
+  {source}
+</Markdown>;
+```
+
+<Callout type="info">
+  The pattern above does not skip task-like lines inside code blocks. If your documents
+  contain `- [ ]` inside fenced code, count tasks from the parsed AST instead, using
+  `parseMarkdown` and each list item's `taskIndex`.
+</Callout>
+
+## Right-to-left lists
+
+In a Hebrew or Arabic list, the markers and indentation move to the right side. Each item detects its own direction, so a mixed list reads correctly line by line:
+
+```md preview
+- פריט ראשון בעברית
+- Second item in English
+- פריט שלישי עם `inline code`
+```
+
+## Styling
+
+| Style key             | Element                                   |
+| --------------------- | ----------------------------------------- |
+| `list`                | The list container.                       |
+| `listItem`            | A row: the marker box plus the content.   |
+| `listMarkerBox`       | The fixed-width marker column.            |
+| `listMarker`          | The number or bullet text.                |
+| `listItemContent`     | The content column.                       |
+| `taskCheckbox`        | The checkbox frame.                       |
+| `taskCheckboxChecked` | Added when the task is checked.           |
+| `taskCheckmark`       | The `✓` inside a checked box.             |
+
+The checkbox size comes from `layout.checkboxSize`, and the checked fill from `colors.accent`:
+
+```tsx
+<Markdown theme={{ colors: { accent: '#16A34A' }, layout: { checkboxSize: 18 } }}>{text}</Markdown>
+```
+
+## Related
+
+- [Right-to-left](/docs/guides/rtl)
+- [Accessibility](/docs/guides/accessibility)
+- [Core API](/docs/api/core): `parseMarkdown` and the list node shape.
