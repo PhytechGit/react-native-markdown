@@ -1,0 +1,216 @@
+---
+title: Custom components
+description: Register charts, cards or any React component, and call them from Markdown with a fence, a directive or a tag.
+icon: Puzzle
+---
+
+Markdown describes text. An AI answer often needs more, such as a chart of the numbers it just quoted, a card with an action, or a product tile. Custom components let the content call real React Native components. The components are not web views: they are your own code, and they run on every platform.
+
+````md preview
+```chart
+{
+  "title": "Weekly irrigation",
+  "unit": "mm",
+  "data": [
+    { "label": "Sun", "value": 12 },
+    { "label": "Mon", "value": 18 },
+    { "label": "Tue", "value": 9 },
+    { "label": "Wed", "value": 22 }
+  ]
+}
+```
+
+:::callout{tone=warning title="Heads up"}
+Soil moisture is **below 20%** in two plots.
+:::
+````
+
+## Define a component
+
+`defineComponent` takes a `render` component, and optionally `parse` and `placeholder`:
+
+```tsx
+import {
+  defineComponent,
+  type ComponentRenderProps,
+  type MarkdownTheme,
+} from '@phytech/react-native-markdown';
+import { useMemo } from 'react';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
+
+interface ChartProps {
+  title: string;
+  data: { label: string; value: number }[];
+}
+
+const createStyles = ({ colors, spacing }: MarkdownTheme) =>
+  StyleSheet.create({
+    card: { gap: spacing.sm },
+    title: { color: colors.heading, fontWeight: '600' },
+    row: { color: colors.text },
+  });
+
+const ChartView = ({ props, theme, onAction }: ComponentRenderProps<ChartProps>) => {
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  return (
+    <View style={styles.card}>
+      <Text style={styles.title}>{props.title}</Text>
+      {props.data.map((point) => (
+        <Pressable key={point.label} onPress={() => onAction('select', point)}>
+          <Text style={styles.row}>
+            {point.label}: {point.value}
+          </Text>
+        </Pressable>
+      ))}
+    </View>
+  );
+};
+
+export const chart = defineComponent<ChartProps>({ render: ChartView });
+```
+
+Build styles from `theme`, so the component follows light and dark mode and any theme override.
+
+Then register it by name:
+
+```tsx
+<Markdown components={{ chart }}>{text}</Markdown>
+```
+
+The registry key `chart` matches the fence ` ```chart `, the directive `:::chart` and the tag `<Chart />`. Fences and directives match without case. A tag is the key with its first letter in upper case, so the key `barChart` is written `<BarChart />`.
+
+## Three syntaxes
+
+Every registered component can be called in three ways, so you can pick the one that suits the content's author, whether that is a person or a model.
+
+<Tabs items={['Fence', 'Directive', 'Tag']}>
+<Tab value="Fence">
+
+The best syntax for LLMs. Models already write fenced JSON reliably. The fence language is the component name, and the body is the props.
+
+````md
+```chart
+{ "title": "Sales", "data": [{ "label": "Q1", "value": 4 }] }
+```
+````
+
+</Tab>
+<Tab value="Directive">
+
+A directive passes attributes in braces. A container directive (`:::`) also holds Markdown children, which are passed to `render` as `children`. A leaf directive (`::`) takes up one line and has no children.
+
+```md
+:::callout{tone=info title="Tip"}
+Children are regular **Markdown**.
+:::
+
+::chart{title="Sales" data='[{"label":"Q1","value":4}]'}
+```
+
+</Tab>
+<Tab value="Tag">
+
+A JSX-like tag. Only **registered** names are parsed as components, and every other HTML stays text. A tag can be self-closing or wrap Markdown children.
+
+```md
+<Chart title="Sales" data='[{"label":"Q1","value":4}]' />
+
+<Callout tone="success" title="Done">
+All plots are **on target**.
+</Callout>
+```
+
+</Tab>
+</Tabs>
+
+## Parsing props
+
+When you don't pass `parse`, the default parser runs:
+
+- **Fence:** the body is parsed as JSON. An object becomes the props, any other value becomes `{ value }`, and an empty body becomes `{}`.
+- **Directive and tag:** each attribute value is JSON-parsed when that is possible, so `data='[1,2]'` becomes an array and `count="3"` becomes a number. Other values stay strings.
+
+For validation or typed props, pass your own `parse`. It receives a `ComponentInput`:
+
+```ts
+interface ComponentInput {
+  name: string;                               // 'chart'
+  source: 'fence' | 'directive' | 'tag';
+  content: string;                            // the fence body, or the raw children
+  attributes: Record<string, string>;         // directive and tag attributes
+  meta: string | null;                        // the text after the fence language
+}
+```
+
+Attribute values always arrive as strings, so a `parse` that accepts directives and tags must parse JSON attributes itself:
+
+```tsx
+import { type ComponentInput, defineComponent } from '@phytech/react-native-markdown';
+
+const readChartInput = (input: ComponentInput) =>
+  input.source === 'fence'
+    ? JSON.parse(input.content)
+    : { title: input.attributes.title, data: JSON.parse(input.attributes.data ?? 'null') };
+
+const chart = defineComponent<ChartProps>({
+  parse: (input) => {
+    const raw = readChartInput(input);
+    if (!Array.isArray(raw.data)) {
+      throw new Error('chart.data must be an array');
+    }
+    return { title: String(raw.title ?? ''), data: raw.data };
+  },
+  render: ChartView,
+});
+```
+
+## Render props
+
+| Prop        | Type                                     | Description |
+| ----------- | ---------------------------------------- | ----------- |
+| `props`     | `Props`                                  | The value returned by `parse`. |
+| `theme`     | `MarkdownTheme`                          | The resolved theme. Use it so the component matches light and dark mode. |
+| `direction` | `'ltr' \| 'rtl'`                         | The direction of the block. A fence component always gets `'ltr'`. |
+| `children`  | `ReactNode`                              | The rendered Markdown children of a container directive or a wrapping tag. |
+| `onAction`  | `(action: string, payload?: unknown) => void` | Sends an event to `onComponentAction`. |
+
+## Actions
+
+Components report user interactions through one app-level callback. The callback receives the component name as it was written, so a fence reports `product` and a tag reports `Product`. Compare it without case:
+
+```tsx
+<Markdown
+  components={{ chart, product }}
+  onComponentAction={({ component, action, payload }) => {
+    if (component.toLowerCase() === 'product' && action === 'buy') {
+      cart.add(payload);
+    }
+  }}
+>
+  {text}
+</Markdown>
+```
+
+## Errors and fallbacks
+
+A component should never crash a chat screen:
+
+- **Props fail to parse:** `parse` throws, and the block falls back to its plain form. A fence renders as a normal code block, and a directive or tag renders its Markdown children.
+- **The component throws:** an error boundary catches the error and shows the same fallback. The boundary resets when the block's content or attributes change.
+- **The name is not registered:** a fence is a normal code block, a directive renders its children, and a tag is not parsed as a component.
+
+````md preview
+Invalid props fall back to a code block:
+
+```chart
+{ "data": "not an array" }
+```
+````
+
+## While streaming
+
+When [`streaming`](/docs/guides/streaming) is on, a component whose block is still open renders a placeholder instead of half-parsed props. Pass `placeholder` to `defineComponent` to show your own skeleton. It receives `name` and `theme`.
+
+## Let an LLM use your components
+
+Describe the components in your system prompt, with the exact fence syntax and a JSON schema for each one. The [LLM prompting guide](/docs/ai/llm-prompting) has a template you can copy.

@@ -1,0 +1,115 @@
+---
+title: App-wide configuration
+description: Configure theme, components, renderers and callbacks once with MarkdownProvider, and override them per screen or per message.
+icon: Layers
+---
+
+Most apps render Markdown in many places: chat messages, help screens, release notes. `MarkdownProvider` sets the shared configuration once, so each `Markdown` only passes its text.
+
+```tsx title="App.tsx"
+import { MarkdownProvider } from '@phytech/react-native-markdown';
+import * as Clipboard from 'expo-clipboard';
+
+import { MARKDOWN_COMPONENTS } from './markdown/components';
+import { BRAND_THEME } from './markdown/theme';
+
+export const App = () => (
+  <MarkdownProvider
+    theme={BRAND_THEME}
+    components={MARKDOWN_COMPONENTS}
+    selectable
+    onCodeCopy={(code) => Clipboard.setStringAsync(code)}
+    onLinkPress={handleLink}
+  >
+    <Navigation />
+  </MarkdownProvider>
+);
+```
+
+```tsx title="ChatMessage.tsx"
+export const ChatMessage = ({ text, isGenerating }: Props) => (
+  <Markdown streaming={isGenerating} streamingCaret>
+    {text}
+  </Markdown>
+);
+```
+
+`MarkdownProvider` accepts every [`Markdown` prop](/docs/api/markdown) except `children`, `style`, `testID`, `maxBlocks` and `truncatedFooter`. Its own `children` is your app.
+
+## How values merge
+
+Configuration is resolved from the outside in: the outer provider, then any nested provider, then the `Markdown` props. Each prop that is set replaces the value above it, and props left `undefined` inherit.
+
+<Callout type="warn" title="Merging is per prop, not deep">
+  If the provider sets `theme={{ colors: { accent: 'green' } }}` and a `Markdown` sets
+  `theme={{ typography: { fontSize: 15 } }}`, that `Markdown` uses only the second theme
+  object, so its accent is back to the default. Merge the override objects yourself when you
+  need both.
+</Callout>
+
+```tsx
+import { Markdown, type MarkdownThemeOverride } from '@phytech/react-native-markdown';
+
+const BRAND_THEME: MarkdownThemeOverride = { colors: { accent: '#16A34A', link: '#16A34A' } };
+const COMPACT_THEME: MarkdownThemeOverride = {
+  ...BRAND_THEME,
+  typography: { fontSize: 14 },
+  layout: { blockSpacing: 8 },
+};
+
+<Markdown theme={COMPACT_THEME}>{text}</Markdown>;
+```
+
+Keep these as overrides. A theme built with `createTheme` is complete, so it fixes every color and stops the content from following the color scheme.
+
+The exception is `labels`: missing alert titles always fall back to the English defaults, so you can pass only the labels you want to change.
+
+## Nesting providers
+
+Providers can be nested. An inner provider inherits from the outer one and overrides what it sets, which suits a section with its own look, such as a right-to-left help center:
+
+```tsx
+<MarkdownProvider theme={BRAND_THEME} components={MARKDOWN_COMPONENTS}>
+  <MainApp />
+
+  <MarkdownProvider direction="rtl" labels={HEBREW_LABELS}>
+    <HebrewHelpCenter />
+  </MarkdownProvider>
+</MarkdownProvider>
+```
+
+## Stable values
+
+The provider compares its props by value, so re-rendering it with equal objects doesn't re-render your Markdown. Functions are compared by reference: define `renderers` entries, component definitions and a custom `highlighter` at module level.
+
+Callbacks are safe to pass inline. The library keeps the latest function in a ref, so a new `onLinkPress` on every render never re-renders the blocks.
+
+```tsx
+const COMPONENTS = { chart: chartComponent, callout: calloutComponent };
+
+export const Root = () => {
+  const { colorScheme } = useAppSettings();
+  return (
+    <MarkdownProvider
+      colorScheme={colorScheme}
+      components={COMPONENTS}
+      onLinkPress={(url) => analytics.track('link', { url })}
+    >
+      <App />
+    </MarkdownProvider>
+  );
+};
+```
+
+## Following the app's color scheme
+
+`colorScheme` defaults to `'auto'`, which follows the device setting through `useColorScheme`. If your app has its own appearance setting, pass it through the provider:
+
+```tsx
+<MarkdownProvider colorScheme={appearance /* 'light' | 'dark' | 'auto' */}>{children}</MarkdownProvider>
+```
+
+## Related
+
+- [Theming](/docs/guides/theming)
+- [`MarkdownProvider` API](/docs/api/markdown-provider)

@@ -1,0 +1,147 @@
+---
+title: Renderer overrides
+description: Replace how any block type, link, inline image or inline math renders, while keeping the default one call away.
+icon: Replace
+---
+
+Theme tokens and `styles` cover most visual changes. When you need different structure, such as icons in alerts, a "Run" button on SQL blocks or a native image viewer, replace the renderer for that node type with `renderers`.
+
+```tsx
+import { Markdown } from '@phytech/react-native-markdown';
+import { Text, View } from 'react-native';
+
+<Markdown
+  renderers={{
+    heading: ({ node, renderDefault }) =>
+      node.depth === 1 ? (
+        <View style={styles.hero}>{renderDefault()}</View>
+      ) : (
+        renderDefault()
+      ),
+    thematicBreak: () => <Text style={styles.divider}>• • •</Text>,
+  }}
+>
+  {text}
+</Markdown>;
+```
+
+## Block renderers
+
+There is one key per block type. Each renderer receives the typed `node` plus helpers:
+
+| Key               | Node                                                       |
+| ----------------- | ---------------------------------------------------------- |
+| `heading`         | `depth` (1–6), `slug`, inline `children`.                  |
+| `paragraph`       | Inline `children`.                                         |
+| `blockquote`      | Block `children`.                                          |
+| `alert`           | `kind`, block `children`.                                  |
+| `list`            | `ordered`, `start`, `depth`, `items`.                      |
+| `listItem`        | `checked`, `taskIndex`, block `children`.                  |
+| `code`            | `lang`, `meta`, `value`, `isClosed`.                       |
+| `table`           | `align`, `header`, `rows`. Each cell has `children` and `plainText`. |
+| `thematicBreak`   | No extra fields.                                           |
+| `html`            | `value`: the text of an HTML block, with tags stripped.    |
+| `component`       | `name`, `source`, `attributes`, `content`, `children`, `isClosed`. |
+| `math`            | `value`: the LaTeX source, and `isClosed`.                 |
+| `footnoteDefinition` | `id`, block `children`. The default renders nothing here, because footnotes are listed at the end. |
+
+Every block node also has `key`, `raw` (its Markdown source) and `direction` (`'ltr'`, `'rtl'` or `null` when it has no strong characters).
+
+### Helpers
+
+| Helper                  | Description                                                        |
+| ----------------------- | ------------------------------------------------------------------ |
+| `renderDefault()`       | Renders the built-in element for this node. Wrap it, or fall back to it. |
+| `renderBlocks(nodes)`   | Renders child blocks with all your overrides applied.              |
+| `renderInline(nodes)`   | Renders inline nodes. Put the result inside a `Text`.               |
+| `theme`                 | The resolved theme, for the current color scheme.                  |
+| `styles`                | The resolved styles, including your `styles` overrides.            |
+| `direction`             | The block's resolved direction: `'ltr'` or `'rtl'`.                |
+
+## Inline renderers
+
+Three inline nodes can be replaced too: `link`, `inlineImage` and `inlineMath`. They get `node`, `theme`, `styles`, `renderDefault()` and `renderInline(nodes)`, but no `direction` or `renderBlocks`.
+
+```tsx
+<Markdown
+  renderers={{
+    link: ({ node, renderInline, styles }) => (
+      <Text style={styles.link} onPress={() => openInAppBrowser(node.url)}>
+        {renderInline(node.children)}
+      </Text>
+    ),
+  }}
+>
+  {text}
+</Markdown>
+```
+
+<Callout type="warn">
+  Inline renderers run inside a parent `Text`. Return a `Text`, or an element that React
+  Native allows inside text, such as a fixed-size `Image`. A `View` inside `Text` breaks
+  layout on Android.
+</Callout>
+
+## Patterns
+
+### Wrap the default
+
+The most common override adds something around the built-in element:
+
+```tsx
+code: ({ node, renderDefault }) => (
+  <View>
+    {renderDefault()}
+    {node.lang === 'bash' ? <RunInTerminalButton command={node.value} /> : null}
+  </View>
+),
+```
+
+### Handle some nodes, fall back for the rest
+
+```tsx
+blockquote: ({ node, renderDefault, renderBlocks }) =>
+  node.raw.includes('Source:') ? <SourceCard>{renderBlocks(node.children)}</SourceCard> : renderDefault(),
+```
+
+### Render children yourself
+
+`renderBlocks` and `renderInline` keep every other override, custom component and theme value working inside your element:
+
+```tsx
+alert: ({ node, renderBlocks, theme }) => (
+  <View style={[styles.alert, { borderColor: theme.colors.alerts[node.kind] }]}>
+    <AlertIcon kind={node.kind} />
+    <View style={styles.alertBody}>{renderBlocks(node.children)}</View>
+  </View>
+),
+```
+
+## Performance
+
+- **Define renderer functions once.** Create them outside the component. A new function on every render re-renders every block.
+- **Blocks are memoized by their source.** A block re-renders when its `raw` Markdown or `key` changes, or when the configuration changes. A value that your renderer reads from its closure doesn't re-render anything by itself. Read changing app state through a context or a store inside the rendered element.
+
+```tsx
+const RENDERERS: MarkdownRenderers = {
+  thematicBreak: () => <Divider />,
+};
+
+export const Answer = ({ text }: { text: string }) => (
+  <Markdown renderers={RENDERERS}>{text}</Markdown>
+);
+```
+
+## When to use what
+
+| You want to…                                   | Use                                            |
+| ---------------------------------------------- | ---------------------------------------------- |
+| Change colors, fonts or spacing everywhere     | [`theme`](/docs/guides/theming)                           |
+| Tweak one element's style                      | [`styles`](/docs/api/styles)                      |
+| Change an element's structure or behavior      | `renderers`                                    |
+| Render a chart, card or widget from Markdown   | [Custom components](/docs/guides/custom-components)       |
+
+## Related
+
+- [Renderers API](/docs/api/renderers): the full types.
+- [AST types](/docs/api/types): every AST node.

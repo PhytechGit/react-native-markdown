@@ -1,0 +1,87 @@
+---
+title: Right-to-left
+description: Hebrew, Arabic and mixed-direction content, with the direction detected per block and layouts that mirror correctly.
+icon: Languages
+---
+
+AI answers often mix languages, for example a Hebrew paragraph, an English code sample and an Arabic quote in one message. If one direction is set for the whole message, half of it renders wrong. This renderer sets the direction of **each block** separately.
+
+```md preview
+# תמיכה מלאה בעברית
+
+הספרייה מזהה את **כיוון הטקסט** בכל בלוק, כך שמשפט עם מילים ב-English באמצע נשאר קריא.
+
+1. התבליטים עוברים לצד ימין
+2. גם רשימות מקוננות
+   - פריט פנימי עם `inline code`
+
+- [x] משימה שהושלמה
+- [ ] משימה פתוחה
+
+> ציטוט בעברית, עם פס ההדגשה בצד הנכון.
+
+| שם | כמות |
+| :-- | --: |
+| תפוחים | 12 |
+| בננות | 7 |
+
+This paragraph starts in English, so it stays left-to-right.
+```
+
+## How the direction is chosen
+
+With the default `direction="auto"`:
+
+1. **Detect the block.** Each block takes the direction of its **first strong character**, the first letter that has a direction. Hebrew and Arabic letters are right-to-left, and Latin letters are left-to-right. Digits, punctuation and emoji don't count.
+2. **Inherit.** A block with no strong characters, such as a row of numbers, inherits the direction of the block around it.
+3. **Fall back.** The document's direction is the direction of its first block that has one. When the document has none, the fallback is `I18nManager.isRTL`.
+
+Code blocks and math blocks are **always left-to-right**, even inside a right-to-left document.
+
+## Forcing a direction
+
+To skip detection, set the direction for every block:
+
+```tsx
+<Markdown direction="rtl">{text}</Markdown>
+```
+
+| Value    | Behavior |
+| -------- | -------- |
+| `'auto'` | The default. The direction is detected per block, as described above. |
+| `'rtl'`  | Every block is right-to-left, except code and math. |
+| `'ltr'`  | Every block is left-to-right. |
+
+## What mirrors
+
+| Element         | In a right-to-left block |
+| --------------- | ------------------- |
+| Paragraph and heading | Aligned to the right, with bidi-correct mixed text |
+| Ordered and bullet lists | Markers and indentation on the right |
+| Task lists      | The checkbox on the right |
+| Blockquotes and alerts | The accent bar on the right |
+| Tables          | Columns ordered from right to left. Unaligned cells follow the block's direction, and `:--` and `--:` keep their physical side. |
+| Custom components | Receive `direction` in their render props |
+| Code and math   | Never mirrored |
+
+## Implementation notes
+
+The library avoids `start` and `end` style properties, because `react-native-web` resolves them from the app's direction, not from each element. Mirroring uses per-block layout direction, plus a separate view for the accent bar of quotes and alerts. This gives the same result on iOS, Android and the web, whatever `I18nManager` is set to.
+
+## Custom components
+
+A component gets the direction of its block. Use it to order rows or choose an alignment:
+
+```tsx
+const Card = ({ direction, children }: ComponentRenderProps<CardProps>) => (
+  <View style={direction === 'rtl' ? styles.rowReversed : styles.row}>{children}</View>
+);
+```
+
+A fence component always gets `'ltr'`, because a fence body is code. To let a component follow the text around it, use a [directive or a tag](/docs/guides/custom-components#three-syntaxes).
+
+## Tips
+
+- **App-level RTL:** if your whole app runs with `I18nManager.forceRTL(true)`, keep `direction="auto"`. English blocks inside a Hebrew app still render left-to-right.
+- **Mixed sentences:** text inside one block uses the platform's bidi algorithm, so English words inside a Hebrew sentence keep their own order.
+- **Detecting direction yourself:** `detectDirection(text)` is exported, and returns `'rtl'`, `'ltr'` or `null`.

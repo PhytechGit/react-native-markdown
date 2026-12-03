@@ -1,0 +1,127 @@
+---
+title: Performance
+description: How the renderer stays fast while an answer streams in, the benchmark numbers, and the few habits that keep your screens smooth.
+icon: Gauge
+---
+
+Rendering Markdown on a phone has two costs: parsing the text into a tree, and rendering that tree as React Native components. The library keeps both small, and keeps them small while the text is still arriving.
+
+## What happens on every chunk
+
+When `streaming` is `true`, each new chunk of text goes through an incremental parser instead of a full re-parse:
+
+<Steps>
+  <Step>
+    **Settled blocks are kept.** Every block except the last one is finished: new text can't
+    change it anymore. Those blocks are stored, with their keys and identities, and are never
+    parsed again.
+  </Step>
+  <Step>
+    **Only the tail is lexed.** The parser repairs and lexes just the text after the last
+    settled block, usually one paragraph, list item or table.
+  </Step>
+  <Step>
+    **Unchanged blocks skip rendering.** Each block is wrapped in `React.memo` and compared by its
+    Markdown source and key. Settled blocks keep the same source, so React skips them, and
+    only the last block re-renders.
+  </Step>
+</Steps>
+
+The result: the work per chunk depends on the size of the last block, not on the length of the whole answer.
+
+If the new text doesn't extend the previous text, for example when you switch to another message, the parser starts over automatically. When `streaming` turns `false`, the document gets one final full parse, so the finished output is exactly what `parseMarkdown` would produce.
+
+## Benchmark
+
+Parsing cost per chunk, with the source streamed in 16-character chunks. The document repeats a realistic section with a heading, a link, a nested list, a table, a code block and an alert.
+
+| Document size  | Incremental | Full re-parse | Speedup |
+| -------------- | ----------- | ------------- | ------- |
+| 2k characters  | ~0.02 ms    | ~0.12 ms      | ~6×     |
+| 8k characters  | ~0.02 ms    | ~0.38 ms      | ~23×    |
+| 32k characters | ~0.03 ms    | ~1.5 ms       | ~49×    |
+
+A full re-parse grows with the document, so a long answer gets slower with every token. The incremental parser stays nearly flat. At 60 frames per second you have about 16 ms per frame, and incremental parsing uses less than 1% of it, even for very long answers.
+
+Run the benchmark yourself from the repository root:
+
+```bash
+pnpm bench
+```
+
+It prints a table for 2k, 8k and 32k-character documents, streamed in 4, 16 and 64-character chunks. The numbers above were measured with Node 24 on an Apple Silicon laptop. Phones are slower, but the ratio holds.
+
+### Compared with other libraries
+
+Rendering a 32k-character answer while it streams costs about 0.6 ms per chunk here, against 12 to 16 ms in `react-native-markdown-display`, `react-native-markdown-renderer` and `react-native-marked`, which re-render the whole document on every chunk. See [Benchmarks](/docs/resources/comparison#benchmarks) for the full tables and the method.
+
+<BenchmarkChart id="streamingRender" />
+
+## Rendering
+
+- **Nested `Text` for inline content.** Bold, links, code and math inside a paragraph are nested `Text` elements in one native text view, not a row of views. That is cheaper to lay out, and lines wrap naturally.
+- **One view per block.** Paragraphs, headings and list items each become a small, flat set of views.
+- **Estimated table widths.** Column widths are estimated from the text, not measured, so a table renders in one pass. See [Tables](/docs/guides/tables#column-widths).
+- **Cached image sizes.** An image's size is fetched once per URL and reused when the message mounts again.
+- **No re-highlighting.** Highlighted code lines are memoized per block, so a settled code block is tokenized once.
+
+## Your part
+
+### Define functions outside the component
+
+Object props such as `theme`, `styles`, `components`, `labels` and `imageHeaders` are compared by value, so an inline object with the same content costs nothing. Functions are compared by reference: a `renderers` entry, a component's `render` or a custom `highlighter` created inside the component is new on every render and re-renders every block. Define them at module level:
+
+```tsx
+import { Markdown, type MarkdownThemeOverride } from '@phytech/react-native-markdown';
+
+const COMPONENTS = { chart: chartComponent };
+const THEME: MarkdownThemeOverride = { colors: { accent: '#16A34A' } };
+
+export const Message = ({ text }: { text: string }) => (
+  <Markdown components={COMPONENTS} theme={THEME}>
+    {text}
+  </Markdown>
+);
+```
+
+Callbacks such as `onLinkPress` are different: pass them inline freely. The library calls the latest function through a ref, so a new function never re-renders anything.
+
+### Turn `streaming` off when the answer is done
+
+`streaming` enables the incremental parser and the placeholders for unfinished components. Set it from your request state, so finished messages get the final parse and never re-render again:
+
+```tsx
+<Markdown streaming={message.status === 'generating'}>{message.text}</Markdown>
+```
+
+### Virtualize long chats
+
+Each message is independent, so a chat list works well with `FlatList` or FlashList. Render one `Markdown` per message, and memoize the row by message id and text.
+
+### Batch tiny chunks
+
+Some APIs send one token at a time. Rendering every token is wasted work on a phone. Buffer the text and flush it on an interval or with `requestAnimationFrame`, so React renders at most once per frame:
+
+```tsx
+const [text, setText] = useState('');
+const buffer = useRef('');
+
+useEffect(() => {
+  const id = setInterval(() => {
+    if (buffer.current) {
+      setText((current) => current + buffer.current);
+      buffer.current = '';
+    }
+  }, 32);
+  return () => clearInterval(id);
+}, []);
+
+const onToken = (token: string) => {
+  buffer.current += token;
+};
+```
+
+## Related
+
+- [Streaming](/docs/guides/streaming): the streaming prop, the caret and partial-markdown repair.
+- [Core API](/docs/api/core): `createIncrementalParser` for use outside React.

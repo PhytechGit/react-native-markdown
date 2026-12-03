@@ -1,0 +1,136 @@
+---
+title: Theming
+description: Customize the look in four layers, from theme tokens to per-element styles, renderer overrides and app-wide defaults.
+icon: Palette
+---
+
+The default look is subtle and modern. It uses the system font, a line height of 1.5, a restrained heading scale, hairline borders, soft radii and a single accent color. Light and dark themes are built in. You can customize as little or as much as you need, in four layers that go from the lightest touch to full control.
+
+```md preview
+## Default theme
+
+Body text, **strong**, *emphasis*, `inline code` and a [link](https://example.com).
+
+> A quiet blockquote with an accent bar.
+
+| Token | Light | Dark |
+| :-- | :-- | :-- |
+| accent | blue 600 | blue 400 |
+| surface | zinc 50 | zinc 900 |
+```
+
+## Color scheme
+
+`colorScheme` defaults to `'auto'`, which follows `useColorScheme()`. To use your app's own setting instead, pass it in:
+
+```tsx
+<Markdown colorScheme={settings.isDark ? 'dark' : 'light'}>{text}</Markdown>
+```
+
+## 1. Theme tokens
+
+`theme` is a deep-partial override that is merged into the active built-in theme. A token you change once is used by every element that reads it:
+
+```tsx
+<Markdown
+  theme={{
+    colors: { accent: '#16A34A', link: '#16A34A' },
+    typography: { fontFamily: 'Inter', fontSize: 15 },
+    radii: { lg: 16 },
+  }}
+>
+  {text}
+</Markdown>
+```
+
+The theme has these groups:
+
+| Group        | Keys |
+| ------------ | ---- |
+| `colors`     | `background` `text` `textMuted` `heading` `link` `accent` `accentContrast` `border` `surface` `surfaceStrong` `tableStripe` `codeText` `inlineCodeBackground` `blockquoteBorder` `placeholder` `alerts` |
+| `typography` | `fontFamily` `monoFontFamily` `mathFontFamily` `fontSize` `smallFontSize` `codeFontSize` `lineHeightRatio` `headingLineHeightRatio` `headingSizes` `regularWeight` `strongWeight` `headingWeight` |
+| `spacing`    | `xxs` (2) `xs` (4) `sm` (8) `md` (12) `lg` (16) `xl` (24) |
+| `radii`      | `sm` (4) `md` (8) `lg` (12) |
+| `layout`     | `blockSpacing` `listItemSpacing` `listMarkerWidth` `blockquoteBorderWidth` `checkboxSize` `tableMinColumnWidth` `tableMaxColumnWidth` `tableCellPaddingX` `tableCellPaddingY` `imagePlaceholderHeight` `componentPlaceholderHeight` |
+| `code`       | A [`CodeTheme`](/docs/guides/syntax-highlighting#your-own-theme) |
+
+See the [theme reference](/docs/api/theme) for every default value.
+
+<Callout title="One override, two schemes">
+  The `theme` override is applied to whichever built-in theme is active, light or dark. To use different values for each scheme, choose the override by scheme. For code colors, use `codeThemes`.
+</Callout>
+
+```tsx
+const scheme = useColorScheme();
+const theme = scheme === 'dark' ? DARK_OVERRIDE : LIGHT_OVERRIDE;
+
+<Markdown theme={theme}>{text}</Markdown>;
+```
+
+### createTheme
+
+To build a complete theme ahead of time, for example to share it with your own components, use `createTheme(override, base)`. The base defaults to `LIGHT_THEME`:
+
+```ts
+import { createTheme, DARK_THEME } from '@phytech/react-native-markdown';
+
+export const brandDark = createTheme({ colors: { accent: '#16A34A', link: '#16A34A' } }, DARK_THEME);
+```
+
+Use the result in your own components. For the `theme` prop, pass the override itself: a complete theme sets every color, so the content would no longer follow the color scheme.
+
+## 2. Per-element styles
+
+`styles` takes a React Native style for each element. Each style is flattened on top of the default style for that element, so you only need to set what changes:
+
+```tsx
+import { StyleSheet } from 'react-native';
+
+const markdownStyles = StyleSheet.create({
+  heading1: { fontSize: 30, letterSpacing: -0.5 },
+  paragraph: { color: '#3F3F46' },
+  codeBlock: { borderRadius: 16 },
+  tableHeaderCellText: { textTransform: 'uppercase', fontSize: 12 },
+});
+
+<Markdown styles={markdownStyles}>{text}</Markdown>;
+```
+
+Common keys are `root`, `paragraph`, `heading1` to `heading6`, `strong`, `emphasis`, `link`, `inlineCode`, `blockquote`, `list`, `listItem`, `listMarker`, `codeBlock`, `codeBlockText`, `table`, `tableCell`, `tableCellText`, `image`, `alert` and `footnotes`. See the [styles reference](/docs/api/styles) for the full list of keys.
+
+<Callout type="info" title="Inline overrides are fine">
+  `styles` and `theme` are compared by value, so an inline object with the same content doesn't rebuild the styles.
+</Callout>
+
+## 3. Renderer overrides
+
+To change structure and not only style, replace the renderer of any block type, or of `link`, `inlineImage` or `inlineMath`. A renderer receives the node, helpers that render its children, and `renderDefault()` to wrap the built-in output:
+
+```tsx
+<Markdown
+  renderers={{
+    heading: ({ node, renderDefault }) =>
+      node.depth === 1 ? <View style={styles.banner}>{renderDefault()}</View> : renderDefault(),
+    thematicBreak: () => <Divider />,
+  }}
+>
+  {text}
+</Markdown>
+```
+
+See [Renderer overrides](/docs/guides/renderer-overrides).
+
+## 4. App-wide defaults
+
+Wrap your app in `MarkdownProvider` once. Every `<Markdown>` inside it inherits the configuration, and props set on a single `<Markdown>` take precedence:
+
+```tsx
+<MarkdownProvider theme={brandTheme} styles={markdownStyles} codeThemes={{ dark: ONE_DARK }}>
+  <App />
+</MarkdownProvider>
+```
+
+## Fonts and scaling
+
+- **Fonts:** set `typography.fontFamily` for body text and `typography.monoFontFamily` for code. Load custom fonts with `expo-font` before the first render.
+- **System text size:** text follows it by default. Set `allowFontScaling={false}` to opt out, or `maxFontSizeMultiplier` to cap the scaling.

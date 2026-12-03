@@ -1,0 +1,165 @@
+---
+title: Streaming
+description: Render AI answers while tokens arrive, with incremental parsing, repair of partial syntax and stable blocks.
+icon: Zap
+---
+
+An LLM answer arrives a few characters at a time. If the whole document is parsed and rendered again on every chunk, long answers become slow and the layout jumps. Turn on `streaming` and the renderer does less work on each chunk:
+
+- **Blocks are settled.** Every block except the last one is final. It is parsed once and keeps the same object identity, so its memoized view never renders again.
+- **Only the tail is parsed.** Each chunk lexes only the text after the last settled block.
+- **Partial syntax is repaired.** Unclosed markers are closed temporarily, so half-typed Markdown never shows as raw symbols.
+
+````md preview streaming
+## Weekly summary
+
+Your plots used **12% less water** than last week. Here is the breakdown:
+
+| Plot  | Moisture | Action   |
+| :---- | :------: | :------- |
+| North |   18%    | Irrigate |
+| South |   31%    | Hold     |
+
+```chart
+{
+  "title": "Water use (mm)",
+  "unit": "mm",
+  "data": [
+    { "label": "Mon", "value": 12 },
+    { "label": "Tue", "value": 18 },
+    { "label": "Wed", "value": 9 },
+    { "label": "Thu", "value": 22 }
+  ]
+}
+```
+
+1. Check valve pressure in *North*
+2. Re-run the plan tomorrow morning
+````
+
+## Usage
+
+```tsx
+import { Markdown } from '@phytech/react-native-markdown';
+
+interface AssistantMessageProps {
+  text: string;
+  isGenerating: boolean;
+}
+
+export const AssistantMessage = ({ text, isGenerating }: AssistantMessageProps) => (
+  <Markdown streaming={isGenerating} streamingCaret>
+    {text}
+  </Markdown>
+);
+```
+
+Pass the **whole text received so far** as `children`, not only the new chunk. When `streaming` turns `false`, the document is parsed once more in full, so the final render is exactly the same as a non-streamed render.
+
+## Repairing partial Markdown
+
+While `streaming` is `true`, the last block is repaired before it is parsed. Settled blocks are never touched.
+
+| Partial input | Rendered as |
+| --- | --- |
+| `Some **bold te` or `__bold te` | The bold text closes temporarily: **bold te** |
+| `` Run `pnpm i `` | The inline code closes temporarily |
+| `See [the docs](https://exa` | The link text shows, without the link until the URL is complete |
+| `![chart](https://` | The image is hidden until it is complete |
+| A table with only a header row | The table is hidden until its separator row is complete |
+| A code fence that is still open | The code shows as it arrives, without a closing fence or a half-typed one |
+| `See note[^1` | The footnote reference is hidden until it closes |
+| `1. First` then a bare `2` | The number is hidden until its `.` arrives, so the list doesn't split |
+| A custom component that is still open | A placeholder shows until the block closes |
+
+A marker that dangles at the very end, such as a lone `*` or `**`, is dropped. It never flashes as a literal asterisk. Markers inside URLs, math and component tags are ignored, and Windows line endings (`\r\n`) are handled.
+
+### Known limits
+
+- **Very long blocks.** A single huge paragraph or a list with thousands of items is parsed again on every chunk, so it costs more than many short blocks.
+- **Late link definitions.** A reference link such as `[docs][1]` whose `[1]: url` definition arrives later resolves when streaming ends.
+- **Partial inline math.** `$x^` shows as text until its closing `$` arrives.
+
+## The caret
+
+`streamingCaret` adds a caret after the last text while `streaming` is `true`:
+
+- **Values:** `true` uses `▍`, and a string uses that string. The default is no caret.
+- **Placement:** the caret follows the deepest last text, even inside lists, quotes and code blocks.
+- **When it is skipped:** if the last block has no text, such as a table or a component, no caret is added.
+
+```tsx
+<Markdown streaming={isGenerating} streamingCaret="●">
+  {text}
+</Markdown>
+```
+
+## Components while streaming
+
+A [custom component](/docs/guides/custom-components) is rendered only after its block closes and its props parse. Until then it shows a pulsing placeholder whose height is `theme.layout.componentPlaceholderHeight`. To replace the placeholder, pass `placeholder` to `defineComponent`:
+
+```tsx
+const chart = defineComponent<ChartProps>({
+  render: ChartView,
+  placeholder: ({ theme }) => <ChartSkeleton color={theme.colors.placeholder} />,
+});
+```
+
+## A chat screen
+
+Turn on streaming for the message that is still being generated, and only for that one. Finished messages render as static Markdown.
+
+```tsx
+import { FlatList } from 'react-native';
+import { Markdown } from '@phytech/react-native-markdown';
+
+export const Chat = ({ messages, isGenerating }: ChatProps) => (
+  <FlatList
+    data={messages}
+    keyExtractor={(message) => message.id}
+    renderItem={({ item, index }) => (
+      <Markdown
+        streaming={isGenerating && index === messages.length - 1}
+        streamingCaret
+      >
+        {item.text}
+      </Markdown>
+    )}
+  />
+);
+```
+
+<Callout type="warn" title="Keep the text append-only">
+  The incremental parser resumes from where it stopped only when the new text **starts with** the previous text. If the text is replaced, for example by a regenerated answer, the parser starts over. That is correct, but you lose the speed advantage for that chunk.
+</Callout>
+
+## Performance
+
+Parsing cost per chunk, with 16-character chunks, measured with `pnpm bench` on an Apple Silicon laptop:
+
+| Document size  | Incremental | Full re-parse | Speedup |
+| -------------- | ----------- | ------------- | ------- |
+| 2k characters  | ~0.02 ms    | ~0.12 ms      | ~6×     |
+| 8k characters  | ~0.02 ms    | ~0.38 ms      | ~23×    |
+| 32k characters | ~0.03 ms    | ~1.5 ms       | ~49×    |
+
+The longer the answer, the larger the gain, because the settled part is never parsed again. See [Performance](/docs/guides/performance) for the rendering side.
+
+## Without React
+
+The streaming parser is also exported on its own, for example for a custom renderer or a server:
+
+```ts
+import { createIncrementalParser, repairMarkdown } from '@phytech/react-native-markdown';
+
+const parser = createIncrementalParser({ gfm: true });
+
+for await (const text of stream) {
+  const document = parser.parse(text);
+  // document.blocks: every block before the last one keeps its identity between calls
+}
+
+repairMarkdown('Some **bold te'); // 'Some **bold te**'
+```
+
+See the [core API](/docs/api/core) for the AST types.

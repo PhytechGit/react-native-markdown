@@ -1,0 +1,21 @@
+{
+  "pages": [
+    "streaming",
+    "custom-components",
+    "rtl",
+    "syntax-highlighting",
+    "theming",
+    "links-and-anchors",
+    "images",
+    "tables",
+    "lists-and-tasks",
+    "code-blocks",
+    "alerts",
+    "footnotes",
+    "math",
+    "renderer-overrides",
+    "provider",
+    "performance",
+    "accessibility"
+  ]
+}
