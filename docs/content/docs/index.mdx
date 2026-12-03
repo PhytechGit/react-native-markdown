@@ -1,0 +1,81 @@
+---
+title: Introduction
+description: A fast, good-looking Markdown renderer for React Native and the web, written in pure JS and built for AI chat.
+icon: BookOpen
+---
+
+`@phytech/react-native-markdown` renders Markdown with real React Native views, using `View` for blocks and nested `Text` for inline content. It has no native modules, so it runs anywhere React Native runs: Expo Go, the old and new architectures, and the web through `react-native-web`.
+
+```md preview
+## Irrigation summary
+
+North is **below target**. Water it tonight, and see the [full report](https://example.com).
+
+| Plot  | Moisture | Action   |
+| :---- | :------: | :------- |
+| North |   18%    | Irrigate |
+| South |   31%    | Hold     |
+
+- [x] Check valve pressure
+- [ ] Confirm the schedule
+```
+
+## Why another Markdown library?
+
+React Native Markdown libraries fall into two groups. Pure-JS libraries render with React Native views, but leave streaming, right-to-left text, alerts and math to you. Native libraries handle streaming and render fast, but they need a development build and the New Architecture, and the text is native, so your own React components can't sit inside it. This library covers both needs:
+
+- **Pure JS, with no native modules.** Install it and it works, with no `prebuild` and no development build.
+- **Built for streaming.** Finished blocks are parsed once and memoized. Only the block that is still being written is parsed again, and partial syntax is repaired while it arrives.
+- **Right-to-left in every block.** Each block finds its own direction, so Hebrew, Arabic and English can share one message.
+- **Your components inside Markdown.** Register a chart, a card or a button, and call it from Markdown with a fence, a directive or a JSX-like tag.
+- **A complete feature set.** It supports GFM tables and task lists, syntax highlighting for 18 language families, alerts, footnotes, math and anchors.
+- **Subtle by default, and easy to customize.** It ships light and dark themes and theme tokens, and you can override the style of each element or replace a renderer.
+
+## Features
+
+<Cards>
+  <Card title="Streaming" href="/docs/guides/streaming">
+    Incremental parsing and partial-syntax repair for AI chat.
+  </Card>
+  <Card title="Custom components" href="/docs/guides/custom-components">
+    Charts, cards and actions, called from Markdown.
+  </Card>
+  <Card title="Right-to-left" href="/docs/guides/rtl">
+    Direction detected per block, with mirrored lists, quotes and tables.
+  </Card>
+  <Card title="Syntax highlighting" href="/docs/guides/syntax-highlighting">
+    A built-in tokenizer with no dependencies, and five code themes.
+  </Card>
+  <Card title="Theming" href="/docs/guides/theming">
+    Tokens, per-element styles and full renderer overrides.
+  </Card>
+  <Card title="Web" href="/docs/getting-started/expo-and-web">
+    The same component runs on iOS, Android and the web.
+  </Card>
+</Cards>
+
+## A quick tour
+
+````md preview
+> [!TIP]
+> Alerts, footnotes[^1] and math like $E = mc^2$ work with no setup.
+
+```ts
+const answer = await model.generate(prompt);
+```
+
+:::callout{tone=success title="Custom component"}
+This card is a registered React component that contains **Markdown**.
+:::
+
+[^1]: Footnotes are numbered in the order they are referenced.
+````
+
+## Next steps
+
+<Cards>
+  <Card title="Installation" href="/docs/getting-started/installation" />
+  <Card title="Quick start" href="/docs/getting-started/quick-start" />
+  <Card title="Build an AI chat" href="/docs/ai/chat-ui" />
+  <Card title="API reference" href="/docs/api/markdown" />
+</Cards>

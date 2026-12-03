@@ -1,0 +1,51 @@
+---
+title: Installation
+description: Add the package to an Expo, React Native or react-native-web project.
+icon: Download
+---
+
+## Install
+
+```npm
+npm install @phytech/react-native-markdown
+```
+
+The only runtime dependency is [`marked`](https://marked.js.org), whose lexer is used for parsing. Nothing needs to be linked, and you don't need to run `pod install` or a `prebuild`.
+
+## Requirements
+
+| Peer           | Version     |
+| -------------- | ----------- |
+| `react`        | `>= 18.0.0` |
+| `react-native` | `>= 0.72.0` |
+
+The library works on the old and new architectures, in Expo Go, and in a development build. For the web, you also need `react-native-web` and `react-dom`. See [Expo and web](/docs/getting-started/expo-and-web).
+
+## Optional packages
+
+The library has no clipboard dependency. Code blocks show a copy button only when you pass `onCodeCopy`, so use any clipboard you already have:
+
+```npm
+npx expo install expo-clipboard
+```
+
+```tsx
+import * as Clipboard from 'expo-clipboard';
+
+<Markdown onCodeCopy={(code) => Clipboard.setStringAsync(code)}>{text}</Markdown>;
+```
+
+## TypeScript
+
+The package ships its own types, so you don't need an `@types` package. All public types are exported from the package entry, including `MarkdownProps`, `MarkdownTheme`, `ComponentRenderProps` and the AST nodes:
+
+```ts
+import type { MarkdownProps, MarkdownTheme } from '@phytech/react-native-markdown';
+```
+
+## Next
+
+<Cards>
+  <Card title="Quick start" href="/docs/getting-started/quick-start" />
+  <Card title="Expo and web" href="/docs/getting-started/expo-and-web" />
+</Cards>

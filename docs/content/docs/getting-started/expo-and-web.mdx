@@ -1,0 +1,127 @@
+---
+title: Expo and web
+description: Run the same renderer in Expo Go, bare React Native, and on the web with react-native-web, Next.js or Vite.
+icon: Globe
+---
+
+The library contains only JavaScript, and it imports only from `react` and `react-native`. Platform differences live in `.web.js` files, which every React Native bundler already knows how to resolve.
+
+## Expo
+
+The library works in **Expo Go** and in development builds, with no config plugin and no `prebuild`.
+
+```npm
+npx expo install @phytech/react-native-markdown
+```
+
+For Expo web, install the web peers once. After that, `expo start --web` works with no extra configuration:
+
+```npm
+npx expo install react-native-web react-dom
+```
+
+## Bare React Native
+
+Install the package and run your app. The package has no iOS or Android code, so `pod install` changes nothing.
+
+```npm
+npm install @phytech/react-native-markdown
+```
+
+<Callout title="Metro">
+  Metro resolves `.web.js` files only for the web platform. iOS and Android get the default implementation automatically. In a monorepo, make sure there is only one copy of `react` and `react-native`, or hooks will fail with an "Invalid hook call" error.
+</Callout>
+
+## react-native-web
+
+Any web bundler needs two settings to run React Native code:
+
+1. **Alias** `react-native` to `react-native-web`.
+2. **Resolve** `.web.*` files before the defaults. The library relies on this for web-only direction styles and anchor scrolling.
+
+<Tabs items={['Next.js', 'Vite', 'webpack']}>
+<Tab value="Next.js">
+
+```js title="next.config.mjs"
+/** @type {import('next').NextConfig} */
+const config = {
+  transpilePackages: ['@phytech/react-native-markdown', 'react-native-web'],
+  turbopack: {
+    resolveAlias: { 'react-native': 'react-native-web' },
+    resolveExtensions: ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.jsx', '.js', '.mjs', '.json'],
+  },
+};
+
+export default config;
+```
+
+</Tab>
+<Tab value="Vite">
+
+```ts title="vite.config.ts"
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+
+export default defineConfig({
+  plugins: [react()],
+  resolve: {
+    alias: { 'react-native': 'react-native-web' },
+    extensions: ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.jsx', '.js', '.mjs', '.json'],
+  },
+});
+```
+
+</Tab>
+<Tab value="webpack">
+
+```js title="webpack.config.js"
+module.exports = {
+  resolve: {
+    alias: { 'react-native$': 'react-native-web' },
+    extensions: ['.web.tsx', '.web.ts', '.web.js', '.tsx', '.ts', '.jsx', '.js', '.json'],
+  },
+};
+```
+
+</Tab>
+</Tabs>
+
+### Server rendering
+
+`react-native-web` creates styles at runtime. In a server-rendered framework such as the Next.js App Router, render Markdown inside a client component. To avoid a flash of unstyled content, load it on the client only:
+
+```tsx title="components/Answer.tsx"
+'use client';
+
+import dynamic from 'next/dynamic';
+
+export const Answer = dynamic(
+  () => import('@phytech/react-native-markdown').then((module) => module.Markdown),
+  { ssr: false },
+);
+```
+
+These docs use exactly this setup. Every preview on this site is the real library, running through `react-native-web`.
+
+## What differs on the web
+
+| Behavior            | Native                                | Web                                     |
+| ------------------- | ------------------------------------- | --------------------------------------- |
+| Direction styles    | `direction` style per block           | `writingDirection` per block            |
+| Anchor links (`#x`) | Calls `onAnchorPress` only            | Calls `onAnchorPress`, then scrolls to the heading |
+| Link opening        | `Linking.openURL`                     | `Linking.openURL` (a new tab)           |
+| Text selection      | `selectable` prop                     | `selectable` prop, plus normal browser selection |
+
+## Troubleshooting
+
+<Accordions>
+<Accordion title="Invalid hook call">
+  You have two copies of React. In a monorepo, align the `react` versions in every package, or alias `react` to a single path in your bundler.
+</Accordion>
+<Accordion title="Unexpected token or JSX errors in node_modules">
+  Your web bundler is not transpiling React Native packages. Add `@phytech/react-native-markdown` and `react-native-web` to `transpilePackages` in Next.js, or to the include list of your loader.
+</Accordion>
+<Accordion title="Right-to-left blocks render left-to-right on the web">
+  The bundler is not resolving `.web.js` files. Put `.web.js` first in the resolve extensions.
+</Accordion>
+</Accordions>

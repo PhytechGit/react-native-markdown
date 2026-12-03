@@ -1,0 +1,117 @@
+---
+title: Quick start
+description: Render your first Markdown, handle links, and set up the library for your whole app.
+icon: Rocket
+---
+
+<Steps>
+<Step>
+
+### Render Markdown
+
+Pass the Markdown source as `children`:
+
+```tsx
+import { Markdown } from '@phytech/react-native-markdown';
+
+export const Answer = ({ text }: { text: string }) => <Markdown>{text}</Markdown>;
+```
+
+```md preview
+# Hello, Markdown
+
+Text in **bold**, *italic* and ~~strikethrough~~, plus `inline code` and a [link](https://reactnative.dev).
+```
+
+</Step>
+<Step>
+
+### Handle links
+
+By default, a link opens with `Linking.openURL`. Pass `onLinkPress` to see the press first. Return `false` to stop the default, or return nothing to keep it.
+
+```tsx
+import { router } from 'expo-router';
+
+<Markdown
+  onLinkPress={(url) => {
+    if (url.startsWith('myapp://')) {
+      router.push(url.replace('myapp://', '/'));
+      return false;
+    }
+  }}
+>
+  {text}
+</Markdown>
+```
+
+Unsafe URLs, such as `javascript:` links, are dropped while parsing. In-document links like `#setup` call `onAnchorPress` and never open a URL. See [Links and anchors](/docs/guides/links-and-anchors).
+
+</Step>
+<Step>
+
+### Follow the color scheme
+
+`colorScheme` defaults to `'auto'`, which follows `useColorScheme()`. Pass `'light'` or `'dark'` to choose a scheme yourself:
+
+```tsx
+<Markdown colorScheme="dark">{text}</Markdown>
+```
+
+</Step>
+<Step>
+
+### Configure it once
+
+`MarkdownProvider` takes the same options as `<Markdown>`. The props that belong to one message (`style`, `testID`, `maxBlocks` and `truncatedFooter`) stay on `<Markdown>`. Every `<Markdown>` inside the provider inherits the configuration, and props set directly on a `<Markdown>` take precedence.
+
+```tsx
+import { MarkdownProvider } from '@phytech/react-native-markdown';
+import * as Clipboard from 'expo-clipboard';
+
+import { chart } from './markdown/chart';
+
+export const App = () => (
+  <MarkdownProvider
+    components={{ chart }}
+    onCodeCopy={(code) => Clipboard.setStringAsync(code)}
+    selectable
+  >
+    <Navigation />
+  </MarkdownProvider>
+);
+```
+
+</Step>
+<Step>
+
+### Stream an AI answer
+
+While text is still arriving, set `streaming`. Finished blocks are then memoized, and partial syntax is repaired on each chunk.
+
+```tsx
+<Markdown streaming={isGenerating} streamingCaret>
+  {partialText}
+</Markdown>
+```
+
+```md preview streaming
+Streaming keeps **finished blocks** stable and repairs *partial markdown* while tokens arrive.
+
+| Step | Cost |
+| :--- | ---: |
+| Settled blocks | 0 ms |
+| Open block | ~0.02 ms |
+```
+
+</Step>
+</Steps>
+
+## Where to go next
+
+<Cards>
+  <Card title="Streaming" href="/docs/guides/streaming" />
+  <Card title="Custom components" href="/docs/guides/custom-components" />
+  <Card title="Theming" href="/docs/guides/theming" />
+  <Card title="All props" href="/docs/api/markdown" />
+</Cards>

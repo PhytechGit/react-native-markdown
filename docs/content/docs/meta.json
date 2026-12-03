@@ -1,0 +1,17 @@
+{
+  "title": "React Native Markdown",
+  "description": "A fast, beautiful, pure-JS Markdown renderer for React Native and the web: streaming for AI chat, right-to-left text, tables, syntax highlighting, math and custom components.",
+  "pages": [
+    "index",
+    "---Getting started---",
+    "...getting-started",
+    "---Guides---",
+    "...guides",
+    "---AI---",
+    "...ai",
+    "---API reference---",
+    "...api",
+    "---Resources---",
+    "...resources"
+  ]
+}
