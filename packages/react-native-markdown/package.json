@@ -1,0 +1,98 @@
+{
+  "name": "@phytech/react-native-markdown",
+  "version": "0.1.0",
+  "description": "Fast, beautiful, pure-JS Markdown renderer for React Native and React Native Web. Streaming, RTL, tables and custom components.",
+  "license": "MIT",
+  "main": "./lib/module/index.js",
+  "types": "./lib/typescript/index.d.ts",
+  "exports": {
+    ".": {
+      "source": "./src/index.ts",
+      "types": "./lib/typescript/index.d.ts",
+      "default": "./lib/module/index.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "lib",
+    "!**/__tests__",
+    "!bench",
+    "CHANGELOG.md"
+  ],
+  "sideEffects": false,
+  "keywords": [
+    "react-native",
+    "react-native-web",
+    "markdown",
+    "gfm",
+    "streaming",
+    "llm",
+    "ai",
+    "rtl",
+    "tables",
+    "math",
+    "latex",
+    "footnotes",
+    "syntax-highlighting",
+    "expo"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/PhytechGit/react-native-markdown.git"
+  },
+  "homepage": "https://github.com/PhytechGit/react-native-markdown#readme",
+  "bugs": {
+    "url": "https://github.com/PhytechGit/react-native-markdown/issues"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "bob build && tsc-alias -p tsconfig.build.json",
+    "test": "jest",
+    "typecheck": "tsc --noEmit",
+    "clean": "rm -rf lib",
+    "bench": "jest --config jest.bench.config.js --silent=false"
+  },
+  "dependencies": {
+    "marked": "^18.4.0"
+  },
+  "peerDependencies": {
+    "react": ">=18.0.0",
+    "react-native": ">=0.72.0"
+  },
+  "devDependencies": {
+    "@react-native/babel-preset": "0.88.1",
+    "@react-native/jest-preset": "0.88.1",
+    "@testing-library/react-native": "^14.1.1",
+    "@types/jest": "^30.0.0",
+    "@types/react": "~19.3.0",
+    "babel-plugin-module-resolver": "^5.0.3",
+    "jest": "^30.5.2",
+    "react": "19.3.0",
+    "react-native": "0.88.1",
+    "react-native-builder-bob": "^0.44.1",
+    "test-renderer": "^1.0.0",
+    "tsc-alias": "^1.9.12"
+  },
+  "react-native-builder-bob": {
+    "source": "src",
+    "output": "lib",
+    "targets": [
+      [
+        "module",
+        {
+          "esm": false,
+          "configFile": true
+        }
+      ],
+      [
+        "typescript",
+        {
+          "project": "tsconfig.build.json"
+        }
+      ]
+    ]
+  }
+}
