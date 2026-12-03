@@ -1,0 +1,62 @@
+---
+title: AI-ready docs
+description: Every page of these docs is available as plain Markdown, and there are llms.txt files, an agent skill and AGENTS.md conventions for coding agents.
+icon: Bot
+---
+
+Coding agents write better code when they read current docs instead of relying on their training data. These docs are published in formats that agents can read directly.
+
+## llms.txt
+
+| URL              | Contents                                                                 |
+| ---------------- | ------------------------------------------------------------------------ |
+| `/llms.txt`      | An index of every page, with its title, description and Markdown URL. Small enough to load at the start of a task. |
+| `/llms-full.txt` | Every page as one Markdown file. Use it when the agent needs the whole API in its context. |
+
+Both files follow the [llms.txt convention](https://llmstxt.org) and are rebuilt with the site, so they always match the published version.
+
+## Every page as Markdown
+
+Every docs page has a Markdown version:
+
+- **Add `.md`** to the page URL, for example `/docs/api/markdown.md`.
+- **Send `Accept: text/markdown`** to the normal URL. The site returns Markdown instead of HTML:
+
+```bash
+curl -H "Accept: text/markdown" https://<docs-host>/docs/guides/streaming
+```
+
+At the top of each page:
+
+- **Copy Markdown** copies the page source, ready to paste into a chat.
+- **Open** opens the page in ChatGPT, Claude, Cursor or Scira AI, with a prompt that points at the Markdown version. It can also show the Markdown, or open the source on GitHub.
+
+## Agent skill
+
+The repository ships a skill for agents that write app code with this library: [`skills/react-native-markdown/SKILL.md`](https://github.com/PhytechGit/react-native-markdown/blob/main/skills/react-native-markdown/SKILL.md). It covers installation, the props that matter most, the streaming pattern for chat, custom components, theming, RTL and common mistakes. The docs site also serves it at `/skill.md`.
+
+See [Agent skill](/docs/ai/agent-skill) for how to install it in Claude Code and other agents.
+
+## AGENTS.md in your app
+
+Many agents, such as Codex, Cursor, Claude Code (through `CLAUDE.md`), Gemini CLI and Copilot, read an `AGENTS.md` file at the root of a repository. Add a short section that points them to these docs:
+
+```md title="AGENTS.md"
+## Markdown rendering
+
+We render Markdown with `@phytech/react-native-markdown`. Before changing Markdown
+rendering, read the docs index at https://<docs-host>/llms.txt and the page for the feature you
+are touching (append `.md` to any docs URL for plain Markdown).
+
+- Chat messages: `<Markdown streaming={isStreaming}>` for the message that is still arriving.
+- Custom blocks: register them with `defineComponent` in `src/markdown/components.ts`.
+- Shared config lives in one `MarkdownProvider` in `App.tsx`. Don't pass `theme` inline.
+```
+
+## Contributing with an agent
+
+The library repository has its own [`AGENTS.md`](https://github.com/PhytechGit/react-native-markdown/blob/main/AGENTS.md). It lists the layout, the pnpm commands and the code rules: Biome, the `@/` import alias, and where types, constants and tests go. Agents that open the repository pick it up automatically.
+
+## Teaching a model to write for this renderer
+
+The pages above help **coding agents** that write your app. To help the **model in your product**, the one that writes the chat answers, give it a system prompt that lists the Markdown features and components your app supports. [LLM prompting](/docs/ai/llm-prompting) has a prompt that is ready to copy.

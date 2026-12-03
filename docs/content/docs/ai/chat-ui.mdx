@@ -1,0 +1,257 @@
+---
+title: Build an AI chat screen
+description: A complete recipe for a streaming chat UI, with a message list, live Markdown, custom components, link handling and performance tips.
+icon: MessagesSquare
+---
+
+This recipe builds a chat screen like the ones in ChatGPT or Claude. Answers stream in token by token, finished messages never re-render, and the model can send charts and callouts as well as text.
+
+Here is how a streamed answer looks while it arrives:
+
+````md preview streaming
+## Irrigation summary
+
+Plot **North** is the driest this week, so irrigate it first.
+
+| Plot | Moisture | Action |
+|:--|:-:|:--|
+| North | 18% | Irrigate |
+| South | 31% | Hold |
+
+```chart
+{
+  "title": "Moisture by plot",
+  "unit": "%",
+  "data": [
+    { "label": "North", "value": 18 },
+    { "label": "South", "value": 31 }
+  ]
+}
+```
+
+> [!TIP]
+> Irrigate at night to reduce evaporation.
+````
+
+## 1. Share the configuration
+
+Put everything that is the same for every message in one `MarkdownProvider`: components, the theme, code themes and callbacks. Messages then pass only `children` and `streaming`.
+
+```tsx title="src/chat/ChatMarkdownProvider.tsx"
+import { MarkdownProvider, ONE_DARK, ONE_LIGHT } from '@phytech/react-native-markdown';
+import * as Clipboard from 'expo-clipboard';
+import * as WebBrowser from 'expo-web-browser';
+import type { ReactNode } from 'react';
+
+import { CHAT_COMPONENTS } from '@/chat/chatComponents';
+
+const CODE_THEMES = { light: ONE_LIGHT, dark: ONE_DARK };
+
+const openLink = (url: string) => {
+  if (url.startsWith('http')) {
+    WebBrowser.openBrowserAsync(url);
+    return false; // handled in-app, so skip Linking.openURL
+  }
+  return undefined;
+};
+
+const copyCode = (code: string) => {
+  Clipboard.setStringAsync(code);
+};
+
+export const ChatMarkdownProvider = ({ children }: { children: ReactNode }) => (
+  <MarkdownProvider
+    components={CHAT_COMPONENTS}
+    codeThemes={CODE_THEMES}
+    onLinkPress={openLink}
+    onCodeCopy={copyCode}
+    streamingCaret
+    selectable
+  >
+    {children}
+  </MarkdownProvider>
+);
+```
+
+`CHAT_COMPONENTS` and `CODE_THEMES` are module constants, so the provider's configuration keeps the same identity on every render.
+
+## 2. Register the components the model may use
+
+```tsx title="src/chat/chatComponents.ts"
+import { defineComponent } from '@phytech/react-native-markdown';
+
+import { BarChart } from '@/charts/BarChart';
+import { parseChartProps } from '@/chat/chatComponents.utils';
+
+export const CHAT_COMPONENTS = {
+  chart: defineComponent({ parse: parseChartProps, render: BarChart }),
+};
+```
+
+A component's block shows a placeholder until it closes. If the model sends invalid JSON, the block falls back to a code block, and the message does not crash. See [defineComponent](/docs/api/define-component).
+
+## 3. Render a message
+
+```tsx title="src/chat/MessageBubble.tsx"
+import { Markdown } from '@phytech/react-native-markdown';
+import { memo } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
+
+import type { ChatMessage } from '@/chat/chat.types';
+
+interface MessageBubbleProps {
+  message: ChatMessage;
+  isStreaming: boolean;
+}
+
+export const MessageBubble = memo(({ message, isStreaming }: MessageBubbleProps) =>
+  message.role === 'user' ? (
+    <View style={styles.userBubble}>
+      <Text style={styles.userText}>{message.text}</Text>
+    </View>
+  ) : (
+    <View style={styles.assistant}>
+      <Markdown streaming={isStreaming}>{message.text}</Markdown>
+    </View>
+  ),
+);
+
+const styles = StyleSheet.create({
+  userBubble: { alignSelf: 'flex-end', maxWidth: '85%', padding: 12, borderRadius: 18, backgroundColor: '#2563EB' },
+  userText: { color: '#FFFFFF', fontSize: 16, lineHeight: 22 },
+  assistant: { paddingVertical: 4 },
+});
+```
+
+User messages are plain text, so they don't need a Markdown parser. Only the assistant message that is still arriving gets `streaming`.
+
+## 4. The message list
+
+```tsx title="src/chat/ChatScreen.tsx"
+import { useCallback } from 'react';
+import { FlatList, type ListRenderItem, StyleSheet } from 'react-native';
+
+import { ChatMarkdownProvider } from '@/chat/ChatMarkdownProvider';
+import type { ChatMessage } from '@/chat/chat.types';
+import { MessageBubble } from '@/chat/MessageBubble';
+import { useChat } from '@/chat/useChat';
+
+export const ChatScreen = () => {
+  const { messages, streamingId, send } = useChat();
+
+  const renderItem = useCallback<ListRenderItem<ChatMessage>>(
+    ({ item }) => <MessageBubble message={item} isStreaming={item.id === streamingId} />,
+    [streamingId],
+  );
+
+  return (
+    <ChatMarkdownProvider>
+      <FlatList
+        inverted
+        data={messages}
+        keyExtractor={(message) => message.id}
+        renderItem={renderItem}
+        contentContainerStyle={styles.list}
+        keyboardDismissMode="interactive"
+      />
+      <Composer onSend={send} />
+    </ChatMarkdownProvider>
+  );
+};
+
+const styles = StyleSheet.create({
+  list: { padding: 16, gap: 16 },
+});
+```
+
+`inverted` keeps the newest message at the bottom, and keeps the list pinned there while the answer grows, so `messages` is ordered newest first.
+
+## 5. Stream the answer
+
+The hook appends each chunk to the last message. `expo/fetch` supports streamed response bodies on iOS, Android and the web.
+
+```ts title="src/chat/useChat.ts"
+import { fetch } from 'expo/fetch';
+import { useCallback, useState } from 'react';
+
+import type { ChatMessage } from '@/chat/chat.types';
+import { createMessage } from '@/chat/chat.utils';
+
+const appendText = (messages: ChatMessage[], id: string, chunk: string) =>
+  messages.map((message) => (message.id === id ? { ...message, text: message.text + chunk } : message));
+
+export const useChat = () => {
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [streamingId, setStreamingId] = useState<string | null>(null);
+
+  const send = useCallback(async (prompt: string) => {
+    const answer = createMessage('assistant', '');
+    setMessages((current) => [answer, createMessage('user', prompt), ...current]);
+    setStreamingId(answer.id);
+
+    const response = await fetch('https://api.example.com/chat', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ prompt }),
+    });
+    const reader = response.body?.getReader();
+    const decoder = new TextDecoder();
+    while (reader) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      const chunk = decoder.decode(value, { stream: true });
+      setMessages((current) => appendText(current, answer.id, chunk));
+    }
+    setStreamingId(null);
+  }, []);
+
+  return { messages, streamingId, send };
+};
+```
+
+When `streamingId` becomes `null`, the last message switches to `streaming={false}` and gets one full parse. The caret disappears at the same moment.
+
+## Previews in a conversation list
+
+A list of past conversations usually shows the start of each answer. `maxBlocks` renders only the first top-level blocks, and `truncatedFooter` appears only when blocks were cut:
+
+```tsx title="src/chat/ConversationPreview.tsx"
+import { Markdown } from '@phytech/react-native-markdown';
+import { StyleSheet, Text } from 'react-native';
+
+export const ConversationPreview = ({ text }: { text: string }) => (
+  <Markdown maxBlocks={2} truncatedFooter={<Text style={styles.more}>Show more</Text>}>
+    {text}
+  </Markdown>
+);
+
+const styles = StyleSheet.create({
+  more: { color: '#2563EB', fontWeight: '600' },
+});
+```
+
+Footnotes are hidden while the content is cut.
+
+## What happens on each chunk
+
+1. `Markdown` receives the whole text so far.
+2. The incremental parser keeps every finished block as the same object, and parses only the last block again.
+3. `repairMarkdown` closes markers in the last block temporarily: `**bold` shows as bold, a half-typed link shows only its text, and a table appears once its separator row is complete.
+4. Each block is memoized by its source text, so only the last block re-renders.
+5. A component block that is still open shows its placeholder, and turns into the real component when its fence closes.
+
+## Performance checklist
+
+- **One provider.** Define components and renderer functions once, at module level. A new function on every render changes the configuration and re-renders every block.
+- **Stream only the last message.** Pass `streaming` only to the message that is arriving.
+- **Memoize bubbles.** Wrap the row component in `memo`, so earlier messages skip rendering when the list updates.
+- **Batch tiny chunks.** If your API sends a few characters at a time, add text to the message every 30–50 ms instead of on every chunk. Parsing is cheap (about 0.02 ms per chunk for a typical answer), so this is about React renders, not about parsing.
+- **Limit image sources.** Model output can point images at any URL. Pass `allowedImagePrefixes` to the provider so images load only from hosts you trust. See [Images](/docs/guides/images#allowed-sources).
+- **Callbacks are free.** `onLinkPress` and the other callbacks are read through a ref, so inline arrow functions do not re-render blocks.
+- **Long conversations.** `FlatList` virtualizes rows, so messages far off screen are unmounted. Keep `windowSize` at its default unless you measure a problem.
+
+## Next steps
+
+- Tell your model which features it can use: [LLM prompting](/docs/ai/llm-prompting).
+- Tune the look: [Theming](/docs/guides/theming).
+- Handle Hebrew and Arabic answers: [Right-to-left](/docs/guides/rtl).

@@ -1,0 +1,79 @@
+---
+title: Agent skill
+description: Install the react-native-markdown skill so Claude Code and other coding agents write correct code with this library.
+icon: WandSparkles
+---
+
+The skill is one Markdown file that teaches a coding agent how to use this library. It covers installation, the props that matter most, the streaming chat pattern, custom components, theming, RTL and the mistakes agents tend to make. Agents load it automatically when a task involves rendering Markdown in React Native.
+
+- **Source**: [`skills/react-native-markdown/SKILL.md`](https://github.com/PhytechGit/react-native-markdown/blob/main/skills/react-native-markdown/SKILL.md) in the repository.
+- **Served at**: `/skill.md` on this site, as plain Markdown.
+
+## Claude Code
+
+Claude Code loads skills from `.claude/skills/<name>/SKILL.md`, in your project or in your home directory.
+
+<Tabs items={['Project', 'Personal']}>
+  <Tab value="Project">
+    The skill is checked into your repository and shared with your team.
+
+    ```bash
+    mkdir -p .claude/skills/react-native-markdown
+    curl -fsSL https://raw.githubusercontent.com/PhytechGit/react-native-markdown/main/skills/react-native-markdown/SKILL.md \
+      -o .claude/skills/react-native-markdown/SKILL.md
+    ```
+
+  </Tab>
+  <Tab value="Personal">
+    The skill is available in every project on your machine.
+
+    ```bash
+    mkdir -p ~/.claude/skills/react-native-markdown
+    curl -fsSL https://raw.githubusercontent.com/PhytechGit/react-native-markdown/main/skills/react-native-markdown/SKILL.md \
+      -o ~/.claude/skills/react-native-markdown/SKILL.md
+    ```
+
+  </Tab>
+</Tabs>
+
+Claude Code reads the skill's description and loads the skill when your request matches it, for example "render the assistant reply as Markdown with streaming". You can also ask for it by name: "use the react-native-markdown skill".
+
+## Other agents
+
+Most agents don't have a skill system, but all of them can read Markdown instructions. Pick the file your agent reads:
+
+| Agent              | Where to put the content                                         |
+| ------------------ | ---------------------------------------------------------------- |
+| Cursor             | `.cursor/rules/react-native-markdown.mdc`                        |
+| Codex, Gemini CLI, Jules and others that read `AGENTS.md` | A section in `AGENTS.md`, or a link to the skill from it |
+| GitHub Copilot     | `.github/copilot-instructions.md`                                |
+| Windsurf           | `.windsurf/rules/react-native-markdown.md`                       |
+
+For example, for Cursor:
+
+```bash
+mkdir -p .cursor/rules
+curl -fsSL https://raw.githubusercontent.com/PhytechGit/react-native-markdown/main/skills/react-native-markdown/SKILL.md \
+  -o .cursor/rules/react-native-markdown.mdc
+```
+
+If you'd rather not copy the file, add one line to your agent instructions:
+
+```md
+When working with Markdown rendering, read https://<docs-host>/skill.md first, and
+https://<docs-host>/llms.txt for the full API.
+```
+
+## What the skill covers
+
+- Installation with pnpm, and why no native or Metro setup is needed.
+- Every important `Markdown` prop and its default, including previews with `maxBlocks` and the `allowedImagePrefixes` allowlist.
+- The streaming chat pattern: send the whole text so far, set `streaming` only on the message that is arriving, use one provider, and memoize the bubbles.
+- `defineComponent`: the three syntaxes, default parsing, validation and fallbacks.
+- Theming with tokens, `createTheme`, and the code themes.
+- RTL behavior.
+- Pitfalls: inline config objects, the clipboard, raw HTML, unsafe links, `$` prices parsed as math, and renderers that use hooks.
+
+## Keeping it current
+
+The skill is versioned with the library. When you upgrade `@phytech/react-native-markdown`, download the skill again so it matches the new API.

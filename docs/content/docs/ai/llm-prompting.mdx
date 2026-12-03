@@ -1,0 +1,113 @@
+---
+title: LLM prompting
+description: A system prompt, ready to copy, that tells a language model which Markdown features and components your app renders.
+icon: Sparkles
+---
+
+Models write better answers when they know what the screen can show. Tell your model which Markdown features render well, and describe the exact input format of each component you registered. Without that, a model may guess at chart JSON, or use HTML that is shown as plain text.
+
+## The system prompt
+
+Copy this prompt into your system message. Edit the **Components** section so it lists only the components your app registers, and remove features you turned off, such as math.
+
+````md title="system-prompt.md"
+## Formatting your answers
+
+Your answers are rendered as Markdown in a mobile app. Use these features when they help the
+reader, and keep answers easy to scan on a narrow screen.
+
+Supported:
+- Headings (`##` and `###`; avoid `#`), paragraphs, **bold**, *italic*, ~~strikethrough~~, `inline code`.
+- Bulleted, numbered and nested lists. Task lists: `- [ ] item` and `- [x] item`.
+- Links: `[text](https://…)`. Use descriptive text, never a bare "here".
+- Images: `![alt text](https://…)`, only with real, public URLs.
+- Tables with a header row and a separator row (`|:--|:-:|--:|` sets left, center and right
+  alignment). Keep them to 4 columns or fewer, so they fit on a phone.
+- Fenced code blocks with a language: ```ts, ```python, ```json, ```bash, ```sql and so on.
+- Blockquotes, and alerts:
+  > [!NOTE] / [!TIP] / [!IMPORTANT] / [!WARNING] / [!CAUTION]
+  > on the first line, then the text on the following lines.
+- Footnotes: `text[^1]`, with `[^1]: the note` at the end of the answer.
+- Math: `$E = mc^2$` inline and `$$…$$` on separate lines for display math. Use simple LaTeX.
+- Horizontal rules: `---`.
+
+Not supported: raw HTML (tags are removed and only their text shows), Mermaid diagrams and embedded videos.
+Right-to-left languages are supported. Write Hebrew or Arabic naturally, and the app aligns
+each paragraph automatically.
+
+## Components
+
+You can show rich components by writing a fenced block whose language is the component name,
+with a JSON object inside. The JSON must be valid: double quotes, no comments and no trailing
+commas. Close the fence on its own line. If you are not sure, use a table instead.
+
+### chart: a bar chart
+Use it to compare up to 8 values.
+```chart
+{
+  "title": "Water use by plot",
+  "unit": "mm",
+  "data": [
+    { "label": "North", "value": 12 },
+    { "label": "South", "value": 18 }
+  ]
+}
+```
+- `title`: string, optional.
+- `unit`: string appended to every value, optional.
+- `data`: array of `{ "label": string, "value": number }`, required.
+
+### callout: a highlighted note with a title
+Use it for recommendations and warnings that need a title. Its body is regular Markdown.
+:::callout{tone=warning title="Frost tonight"}
+Cover the young trees **before 22:00**.
+:::
+- `tone`: `info`, `warning` or `success`.
+- `title`: string, optional.
+````
+
+## Describing your own components
+
+For each component, the model needs four things. Keep each one short:
+
+1. **The name and when to use it.** "chart: a bar chart. Use it to compare up to 8 values."
+2. **One complete example**, exactly in the syntax you want back. Models copy examples closely.
+3. **Every field**, with its type and whether it is required.
+4. **A fallback rule.** "If you are not sure, use a table." This keeps answers useful when the model's data doesn't fit.
+
+### Which syntax to ask for
+
+| Syntax                                | Best for                                      | Why                                                            |
+| ------------------------------------- | --------------------------------------------- | -------------------------------------------------------------- |
+| Fence: ```` ```chart {json} ``` ````  | Data components, such as charts, maps and cards | Models write fenced JSON reliably, and the closing fence marks a clear end for streaming. |
+| Directive: `:::callout{…}` … `:::`    | Components that wrap Markdown text            | The body is regular Markdown, so the model keeps formatting naturally. |
+| Tag: `<Chart title="…" data='…' />`   | Short, attribute-only components              | It looks like JSX. Avoid it for large JSON, because escaping quotes inside attributes is fragile. |
+
+All three syntaxes reach the same component, so you can change the prompt without changing your code.
+
+## Validate, don't trust
+
+Models sometimes produce JSON that doesn't match your component's input. Write a `parse` function that checks the input and throws when it's wrong. The block then falls back to a readable code block instead of rendering bad data. This one accepts the fence syntax only:
+
+```ts
+import type { ComponentInput } from '@phytech/react-native-markdown';
+
+export const parseChartProps = (input: ComponentInput) => {
+  const raw = JSON.parse(input.content);
+  const isValid =
+    Array.isArray(raw.data) &&
+    raw.data.every((point: { label?: unknown; value?: unknown }) =>
+      typeof point.label === 'string' && typeof point.value === 'number',
+    );
+  if (!isValid) {
+    throw new Error('chart.data must be [{ label: string, value: number }]');
+  }
+  return { title: typeof raw.title === 'string' ? raw.title : null, unit: raw.unit ?? '', data: raw.data };
+};
+```
+
+## Tips for streaming
+
+- **Ask for the component at the end of a paragraph, not in the middle of a sentence.** Blocks render one at a time, and a placeholder in the middle of a sentence looks broken.
+- **Keep JSON compact.** The component appears only when the fence closes, so a smaller payload shows sooner.
+- **Prefer short tables.** Each table appears only once its separator row arrives, and wide tables scroll sideways on phones.
