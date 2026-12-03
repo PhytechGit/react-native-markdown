@@ -1,0 +1,187 @@
+---
+title: Theme
+description: Every theme token with its light and dark default, plus createTheme, resolveTheme and the built-in code themes.
+icon: Paintbrush
+---
+
+A `MarkdownTheme` holds the design tokens that every element's style is built from. You can override any token through the `theme` prop. For element-level changes, use [`styles`](/docs/api/styles).
+
+```tsx
+<Markdown theme={{ colors: { accent: '#16A34A', link: '#16A34A' }, typography: { fontSize: 15 } }}>
+  {source}
+</Markdown>
+```
+
+The override is deep-merged over `LIGHT_THEME` or `DARK_THEME`, depending on the active color scheme. Arrays and functions replace the default as a whole, and `undefined` values are ignored.
+
+## MarkdownTheme
+
+```ts
+interface MarkdownTheme {
+  colorScheme: 'light' | 'dark';
+  colors: MarkdownColors;
+  typography: MarkdownTypography;
+  spacing: MarkdownSpacing;
+  radii: MarkdownRadii;
+  layout: MarkdownLayout;
+  code: CodeTheme;
+}
+```
+
+## Colors
+
+| Token                  | Light     | Dark      | Used for                                              |
+| ---------------------- | --------- | --------- | ----------------------------------------------------- |
+| `background`           | `#FFFFFF` | `#0E0E10` | The surface the content sits on. The root view is transparent, so this value is for your own screens and components. |
+| `text`                 | `#27272A` | `#E4E4E7` | Body text.                                            |
+| `textMuted`            | `#71717A` | `#A1A1AA` | List markers, strikethrough text, `h6`, footnote labels and image fallback text. |
+| `heading`              | `#18181B` | `#FAFAFA` | Headings `h1` to `h5`, table header text and block math. |
+| `link`                 | `#2563EB` | `#60A5FA` | Links and footnote references.                        |
+| `accent`               | `#2563EB` | `#60A5FA` | Checked checkboxes. Custom components can use it too. |
+| `accentContrast`       | `#FFFFFF` | `#0B0B0C` | The checkmark drawn on `accent`.                      |
+| `border`               | `#E4E4E7` | `#2E2E33` | Table, code block and image fallback borders, thematic breaks and the footnotes divider. |
+| `surface`              | `#F7F7F8` | `#18181B` | The image fallback background. Custom components can use it for cards. |
+| `surfaceStrong`        | `#F0F0F2` | `#202024` | The table header row.                                 |
+| `tableStripe`          | `#FAFAFB` | `#141416` | Alternate table rows.                                 |
+| `codeText`             | `#27272A` | `#E4E4E7` | Inline code text.                                     |
+| `inlineCodeBackground` | `#F0F0F2` | `#26262B` | The inline code background.                           |
+| `blockquoteBorder`     | `#D4D4D8` | `#3F3F46` | The blockquote bar and the border of unchecked checkboxes. |
+| `placeholder`          | `#EDEDEF` | `#26262B` | Image and component placeholders.                     |
+| `alerts.note`          | `#0969DA` | `#4493F8` | `[!NOTE]` alerts.                                     |
+| `alerts.tip`           | `#1A7F37` | `#3FB950` | `[!TIP]` alerts.                                      |
+| `alerts.important`     | `#8250DF` | `#AB7DF8` | `[!IMPORTANT]` alerts.                                |
+| `alerts.warning`       | `#9A6700` | `#D29922` | `[!WARNING]` alerts.                                  |
+| `alerts.caution`       | `#CF222E` | `#F85149` | `[!CAUTION]` alerts.                                  |
+
+## Typography
+
+Light and dark themes share these values.
+
+| Token                    | Default                                  | Notes                                     |
+| ------------------------ | ---------------------------------------- | ----------------------------------------- |
+| `fontFamily`             | `undefined`                              | `undefined` uses the system font.         |
+| `monoFontFamily`         | `Menlo` on iOS, `monospace` on Android, a monospace stack on the web | Used for code. |
+| `mathFontFamily`         | `Times New Roman` on iOS, `serif` on Android, a math font stack on the web | Used for math. |
+| `fontSize`               | `16`                                     | Body text. Table text is 1 smaller, inline math is 1 larger and block math is 3 larger. |
+| `smallFontSize`          | `13`                                     | The code language label, the copy button, footnote labels and image fallback text. |
+| `codeFontSize`           | `14`                                     | Code blocks and inline code.              |
+| `lineHeightRatio`        | `1.5`                                    | Multiplied by the font size.              |
+| `headingLineHeightRatio` | `1.3`                                    | Line height ratio for headings.           |
+| `headingSizes`           | `{ 1: 26, 2: 22, 3: 19, 4: 17, 5: 16, 6: 15 }` | Font size for each heading level.     |
+| `regularWeight`          | `'400'`                                  | Body text weight.                         |
+| `strongWeight`           | `'600'`                                  | Bold text, table headers, alert titles and the checkmark. |
+| `headingWeight`          | `'600'`                                  | Heading weight.                           |
+
+## Spacing and radii
+
+| Token         | Default | Token       | Default |
+| ------------- | ------- | ----------- | ------- |
+| `spacing.xxs` | `2`     | `radii.sm`  | `4`     |
+| `spacing.xs`  | `4`     | `radii.md`  | `8`     |
+| `spacing.sm`  | `8`     | `radii.lg`  | `12`    |
+| `spacing.md`  | `12`    |             |         |
+| `spacing.lg`  | `16`    |             |         |
+| `spacing.xl`  | `24`    |             |         |
+
+## Layout
+
+| Token                        | Default | Used for                                              |
+| ---------------------------- | ------- | ----------------------------------------------------- |
+| `blockSpacing`               | `12`    | The gap between blocks.                               |
+| `listItemSpacing`            | `4`     | The gap between list items.                           |
+| `listMarkerWidth`            | `24`    | The width of the bullet or number column.             |
+| `blockquoteBorderWidth`      | `3`     | The blockquote and alert bar.                         |
+| `checkboxSize`               | `16`    | Task checkboxes.                                      |
+| `tableMinColumnWidth`        | `72`    | The narrowest a table column can be.                  |
+| `tableMaxColumnWidth`        | `280`   | The widest a table column can be. Wider text wraps.   |
+| `tableCellPaddingX`          | `12`    | Horizontal cell padding.                              |
+| `tableCellPaddingY`          | `8`     | Vertical cell padding.                                |
+| `imagePlaceholderHeight`     | `180`   | The height of an image while it loads.                |
+| `componentPlaceholderHeight` | `160`   | The height of a streaming component's placeholder.    |
+
+## createTheme
+
+```ts
+function createTheme(override?: MarkdownThemeOverride, base?: MarkdownTheme): MarkdownTheme;
+```
+
+Creates a complete theme by deep-merging `override` into `base`. `base` defaults to `LIGHT_THEME`. Use it to build a theme once and pass it around, or to read the final token values in your own components:
+
+```ts
+import { createTheme, DARK_THEME } from '@phytech/react-native-markdown';
+
+export const brandDark = createTheme({ colors: { accent: '#16A34A', link: '#16A34A' } }, DARK_THEME);
+```
+
+The `theme` prop takes an override, not a complete theme. A complete `MarkdownTheme` is accepted too, but it sets every token, including every color and `colorScheme`, so the content no longer switches between light and dark. To keep both schemes, pass only the tokens you change.
+
+## resolveTheme
+
+```ts
+function resolveTheme(
+  colorScheme: 'light' | 'dark',
+  override: MarkdownThemeOverride | undefined,
+  codeThemes: Partial<Record<'light' | 'dark', CodeTheme>> | undefined,
+): MarkdownTheme;
+```
+
+This is the function `Markdown` uses internally. It picks the base theme for `colorScheme`, merges `override`, and then applies `codeThemes[colorScheme]` when one is set. Call it to get the exact theme a `Markdown` with the same props would use. That is useful for matching surrounding UI, such as a chat bubble.
+
+## LIGHT_THEME and DARK_THEME
+
+These are the two built-in themes. `DARK_THEME` shares typography, spacing, radii and layout with `LIGHT_THEME`, and has its own colors and code theme (`GITHUB_DARK`).
+
+## Code themes
+
+A `CodeTheme` colors the code block surface and each kind of token.
+
+```ts
+interface CodeTheme {
+  name: string;
+  background: string;
+  foreground: string;
+  muted: string;
+  tokens: Record<StyledHighlightKind, { color: string; fontStyle?: …; fontWeight?: … }>;
+}
+```
+
+`StyledHighlightKind` is one of `keyword`, `string`, `comment`, `number`, `function`, `type`, `property`, `operator`, `punctuation`, `tag`, `attribute`, `constant`, `variable`, `inserted`, `deleted` and `meta`.
+
+| Export         | Name         | Background | Default for |
+| -------------- | ------------ | ---------- | ----------- |
+| `GITHUB_LIGHT` | GitHub Light | `#F6F8FA`  | Light       |
+| `GITHUB_DARK`  | GitHub Dark  | `#161B22`  | Dark        |
+| `ONE_LIGHT`    | One Light    | `#FAFAFA`  |             |
+| `ONE_DARK`     | One Dark     | `#282C34`  |             |
+| `DRACULA`      | Dracula      | `#282A36`  |             |
+
+All five are also exported as `CODE_THEMES`, keyed as `githubLight`, `githubDark`, `oneLight`, `oneDark` and `dracula`.
+
+Choose a code theme for each color scheme with `codeThemes`, which takes precedence over `theme.code`:
+
+```tsx
+import { DRACULA, Markdown, ONE_LIGHT } from '@phytech/react-native-markdown';
+
+<Markdown codeThemes={{ light: ONE_LIGHT, dark: DRACULA }}>{source}</Markdown>;
+```
+
+To build your own, spread an existing theme and change what you need:
+
+```ts
+import { type CodeTheme, GITHUB_DARK } from '@phytech/react-native-markdown';
+
+export const MIDNIGHT: CodeTheme = {
+  ...GITHUB_DARK,
+  name: 'Midnight',
+  background: '#0B1020',
+  tokens: { ...GITHUB_DARK.tokens, keyword: { color: '#C792EA', fontWeight: '600' } },
+};
+```
+
+## buildStyles
+
+```ts
+function buildStyles(theme: MarkdownTheme): MarkdownStyles;
+```
+
+Builds the default style sheet for a theme. `Markdown` merges your `styles` overrides on top of it. Call it when a custom renderer needs the default style of an element outside `Markdown`, although renderers also receive `styles` directly.

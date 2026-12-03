@@ -1,0 +1,12 @@
+{
+  "pages": [
+    "markdown",
+    "markdown-provider",
+    "define-component",
+    "theme",
+    "styles",
+    "renderers",
+    "core",
+    "types"
+  ]
+}

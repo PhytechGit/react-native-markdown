@@ -1,0 +1,252 @@
+---
+title: Core API
+description: The parser, the streaming parser, Markdown repair, syntax highlighting, LaTeX conversion and the text utilities, all usable without React.
+icon: Cpu
+---
+
+The core does not import React Native, so you can run it anywhere: on a server, in a worker or in tests. Everything below is exported from the package root.
+
+```ts
+import { createIncrementalParser, highlightCode, parseMarkdown } from '@phytech/react-native-markdown';
+```
+
+## parseMarkdown
+
+```ts
+function parseMarkdown(source: string, options?: ParseOptions): MarkdownDocument;
+```
+
+Parses Markdown into the typed AST that `Markdown` renders. The parser is built on the `marked` lexer, with extensions for directives, component tags, footnotes and math.
+
+```ts
+const document = parseMarkdown('# Hello\n\nSome **bold** text.');
+
+document.blocks[0];
+// { type: 'heading', raw: '# Hello', depth: 1, slug: 'hello',
+//   children: [{ type: 'text', value: 'Hello' }], key: '0', direction: 'ltr' }
+```
+
+### ParseOptions
+
+<TypeTable
+  type={{
+    gfm: { type: 'boolean', default: 'true', description: 'GitHub Flavored Markdown: tables, task lists, strikethrough and autolinks.' },
+    breaks: { type: 'boolean', default: 'false', description: 'Turns single line breaks into hard breaks.' },
+    math: { type: 'boolean', default: 'true', description: 'Parses `$…$`, `\\(…\\)`, `$$…$$` and `\\[…\\]` math.' },
+    componentNames: {
+      type: 'readonly string[]',
+      default: '[]',
+      description:
+        'Tag names to parse as component tags, such as `["Chart"]`. Other capitalized tags are not treated as components. `Markdown` fills this from the `components` prop, with the first letter in upper case.',
+    },
+  }}
+/>
+
+### MarkdownDocument
+
+```ts
+interface MarkdownDocument {
+  blocks: BlockNode[];
+  footnotes: FootnoteDefinitionNode[]; // in reference order, then unreferenced ones
+  direction: 'ltr' | 'rtl' | null; // from the first block that has strong text
+}
+```
+
+Every block has a stable `key` (its position in the document, such as `"3"` for a top-level block, with a longer path for nested blocks), its `raw` source and its detected `direction`. See [AST types](/docs/api/types) for every node.
+
+## createIncrementalParser
+
+```ts
+function createIncrementalParser(options?: ParseOptions): IncrementalParser;
+
+interface IncrementalParser {
+  parse: (source: string) => MarkdownDocument;
+}
+```
+
+This is the streaming parser that `Markdown` uses when `streaming` is `true`. Pass it the **whole text so far** on each chunk. Blocks before the last one are settled: they are kept as the same objects and are never parsed again. Only the tail is lexed again, after it is repaired with `repairMarkdown`.
+
+```ts
+const parser = createIncrementalParser();
+
+let text = '';
+for await (const chunk of stream) {
+  text += chunk;
+  const document = parser.parse(text); // fast: only the last block is parsed
+  render(document);
+}
+
+const final = parseMarkdown(text); // optional: one full parse at the end
+```
+
+If a new source does not start with the previous one, for example after an edit or a regeneration, the parser starts again from scratch. The output matches `parseMarkdown` on the same text, including keys, heading slugs and task indexes.
+
+The parser's state types are internal and not exported.
+
+On a 32,000-character document streamed in 16-character chunks, a chunk takes about 0.08 ms to parse, compared with about 1.8 ms for a full parse. See [Performance](/docs/guides/performance).
+
+## repairMarkdown
+
+```ts
+function repairMarkdown(source: string): string;
+```
+
+Makes the **last block** of partial Markdown safe to render. Earlier blocks are not changed.
+
+| Input                                  | Output                     | Why                                                |
+| -------------------------------------- | -------------------------- | -------------------------------------------------- |
+| `**bold`                               | `**bold**`                 | Closes `**`, `*`, `~~` and inline code.            |
+| `**bold *both`                         | `**bold *both***`          | Closes markers in the right order.                 |
+| `done **`                              | `done `                    | Drops a marker that has not opened anything yet.   |
+| `see [docs](https://exa`               | `see docs`                 | Shows the text of a half-typed link.               |
+| `pic ![alt](https://img`               | `pic `                     | Hides a half-typed image.                          |
+| `\| a \| b \|\n\| --- \|`              | (empty)                    | Hides a table until its separator row is complete. |
+| `Intro\n\n```char`                     | `Intro\n\n`                | Hides a fence line until its language is complete. |
+
+Text inside an open code fence is left unchanged. Text that is already complete, such as `2 * 3 = 6` or `snake_case_name`, is left unchanged too.
+
+## Syntax highlighting
+
+```ts
+function highlightCode(code: string, language: string | null): CodeLine[];
+function findLanguage(name: string | null): LanguageDefinition | undefined;
+function getSupportedLanguages(): string[];
+function tokenize(code: string, language: LanguageDefinition): CodeToken[];
+```
+
+`highlightCode` is the default `highlighter` of `Markdown`. It returns one array of tokens per line:
+
+```ts
+highlightCode('const x = 1;', 'ts');
+// [[{ kind: 'keyword', content: 'const' }, { kind: 'plain', content: ' x ' },
+//   { kind: 'operator', content: '=' }, { kind: 'plain', content: ' ' },
+//   { kind: 'number', content: '1' }, { kind: 'punctuation', content: ';' }]]
+```
+
+An unknown language returns the code as plain tokens. `getSupportedLanguages()` lists every alias that is recognized:
+
+| Language   | Aliases                                                        |
+| ---------- | -------------------------------------------------------------- |
+| JavaScript | `js`, `javascript`, `mjs`, `cjs`, `jsx`, `node`                |
+| TypeScript | `ts`, `typescript`, `mts`, `cts`, `tsx`                        |
+| Java       | `java`                                                         |
+| Kotlin     | `kotlin`, `kt`, `kts`                                          |
+| Swift      | `swift`                                                        |
+| Go         | `go`, `golang`                                                 |
+| Rust       | `rust`, `rs`                                                   |
+| C family   | `c`, `h`, `cpp`, `c++`, `cc`, `cxx`, `hpp`, `objc`, `objectivec` |
+| C#         | `csharp`, `cs`, `c#`, `dotnet`                                 |
+| Python     | `python`, `py`, `python3`                                      |
+| Shell      | `bash`, `sh`, `shell`, `zsh`, `console`, `terminal`            |
+| SQL        | `sql`, `postgres`, `postgresql`, `mysql`, `sqlite`             |
+| JSON       | `json`, `jsonc`, `json5`                                       |
+| YAML       | `yaml`, `yml`                                                  |
+| Markup     | `html`, `xml`, `svg`, `markup`, `xhtml`, `plist`, `vue`        |
+| CSS        | `css`, `scss`, `sass`, `less`                                  |
+| Diff       | `diff`, `patch`                                                |
+| Markdown   | `markdown`, `md`, `mdx`                                        |
+
+### Using another highlighter
+
+Any function with the `CodeHighlighter` signature can replace the built-in one:
+
+```ts
+type CodeHighlighter = (code: string, language: string | null) => CodeLine[];
+type CodeLine = CodeToken[];
+interface CodeToken {
+  kind: HighlightKind; // 'plain' | 'keyword' | 'string' | 'comment' | …
+  content: string;
+}
+```
+
+```tsx
+<Markdown highlighter={myPrismAdapter}>{source}</Markdown>
+<Markdown highlighter={false}>{source}</Markdown> {/* no highlighting */}
+```
+
+Map your highlighter's token types to `HighlightKind`, so that the active [code theme](/docs/api/theme#code-themes) colors them.
+
+### Language types
+
+`findLanguage` returns a `LanguageDefinition`, which `tokenize` takes as its second argument:
+
+```ts
+interface LanguageDefinition {
+  name: string;
+  aliases: readonly string[];
+  rules: readonly HighlightRule[];
+}
+
+type HighlightRule =
+  | { kind: HighlightKind; pattern: RegExp }
+  | { kinds: readonly HighlightKind[]; pattern: RegExp }; // one kind per capture group
+```
+
+`CLikeLanguageOptions` is the option type of the internal helper that builds the C-family definitions. The helper is not exported.
+
+## Math
+
+```ts
+function convertLatex(input: string): string;
+function toSuperscript(text: string): string | null;
+function toSubscript(text: string): string | null;
+```
+
+`convertLatex` turns LaTeX into readable Unicode text. It is used by the default math renderers.
+
+| LaTeX                                | Output        |
+| ------------------------------------ | ------------- |
+| `E = mc^2`                           | `E = mc²`     |
+| `x_{i+1}`                            | `xᵢ₊₁`        |
+| `\frac{a+1}{2b}`                     | `(a+1)/2b`    |
+| `\sqrt[3]{x+1}`                      | `³√(x+1)`     |
+| `\alpha + \beta \leq \gamma`         | `α + β ≤ γ`   |
+| `\sum_{i=1}^{n} i`                   | `∑ᵢ₌₁ⁿ i`     |
+| `\forall x \in \mathbb{R}`           | `∀ x ∈ ℝ`     |
+| `\left( \frac{1}{2} \right)`         | `(1/2)`       |
+
+It covers Greek letters, operators, relations, arrows, `\frac`, `\sqrt`, sub- and superscripts, `\mathbb`, accents, `\text` and common functions. Unknown commands keep their name, so `\foo` becomes `foo`. Incomplete input from a stream never throws. `toSuperscript` and `toSubscript` map every character to its Unicode form, and return `null` when any character has none.
+
+## Text and direction
+
+```ts
+function detectDirection(text: string): 'ltr' | 'rtl' | null;
+function getInlinePlainText(nodes: InlineNode[]): string;
+function getBlockPlainText(node: BlockNode): string;
+function toSlug(text: string): string;
+```
+
+- **`detectDirection`** returns the direction of the first strong character, or `null` when there is none. `detectDirection('שלום world')` is `'rtl'`, `detectDirection('Hello עולם')` is `'ltr'`, and `detectDirection('123 - مرحبا')` is `'rtl'`.
+- **`getInlinePlainText`** and **`getBlockPlainText`** flatten nodes to plain text. They are useful for search, copy and accessibility labels.
+- **`toSlug`** builds the slug used for heading anchors. `toSlug('Hello, World!')` is `'hello-world'`, and `toSlug('כותרת ראשית')` is `'כותרת-ראשית'`. Repeated headings in one document get `-1`, `-2` and so on.
+
+## Safety and attributes
+
+```ts
+function isSafeUrl(url: string): boolean;
+function parseAttributes(input: string): Record<string, string>;
+```
+
+- **`isSafeUrl`** allows relative URLs and the `http:`, `https:`, `mailto:`, `tel:` and `sms:` protocols. Invisible characters are stripped before the check, so `' java\nscript:alert(1)'` is rejected.
+- **`parseAttributes`** parses directive and tag attributes:
+
+```ts
+parseAttributes(`type=bar title="Q1 'sales'" data={[1,2,{"a":3}]} stacked`);
+// { type: 'bar', title: "Q1 'sales'", data: '[1,2,{"a":3}]', stacked: 'true' }
+
+parseAttributes('#main .a .b');
+// { id: 'main', class: 'a b' }
+```
+
+## Renderer exports
+
+The package root also exports these renderer pieces:
+
+| Export                                                            | Description                                                          |
+| ----------------------------------------------------------------- | -------------------------------------------------------------------- |
+| `Markdown`, `MarkdownProvider`                                    | The components. See [Markdown](/docs/api/markdown) and [MarkdownProvider](/docs/api/markdown-provider). |
+| `defineComponent`                                                 | See [defineComponent](/docs/api/define-component).                   |
+| `createTheme`, `resolveTheme`, `buildStyles`                      | See [Theme](/docs/api/theme).                                        |
+| `LIGHT_THEME`, `DARK_THEME`                                       | The built-in themes.                                                 |
+| `GITHUB_LIGHT`, `GITHUB_DARK`, `ONE_LIGHT`, `ONE_DARK`, `DRACULA`, `CODE_THEMES` | The built-in code themes.                            |
+| `CodeBlockView`                                                   | The built-in code block view, which takes `{ node: CodeNode }`. It must be rendered inside `Markdown`, for example from a custom component, so that it can read the theme. |

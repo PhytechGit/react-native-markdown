@@ -1,0 +1,230 @@
+---
+title: defineComponent
+description: Register a React component that Markdown can render from a fence, a directive or a tag.
+icon: Component
+---
+
+`defineComponent` turns a React component into a `MarkdownComponent`. Pass the result to the `components` prop of `Markdown` or `MarkdownProvider`.
+
+```tsx
+import { defineComponent, Markdown } from '@phytech/react-native-markdown';
+
+interface ChartProps {
+  title: string;
+  data: number[];
+}
+
+const chart = defineComponent<ChartProps>({
+  render: ({ props, theme, onAction }) => (
+    <MyChart
+      {...props}
+      color={theme.colors.accent}
+      onSelect={(point: number) => onAction('select', point)}
+    />
+  ),
+});
+
+<Markdown components={{ chart }}>{source}</Markdown>;
+```
+
+## Signature
+
+```ts
+function defineComponent<Props>(definition: MarkdownComponentDefinition<Props>): MarkdownComponent;
+```
+
+<TypeTable
+  type={{
+    render: {
+      type: 'ComponentType<ComponentRenderProps<Props>>',
+      required: true,
+      description: 'The React component to render. It can use hooks.',
+    },
+    parse: {
+      type: '(input: ComponentInput) => Props',
+      default: 'built-in parser',
+      description:
+        'Turns the raw input into typed props. Throw to reject the input, and the block falls back to plain Markdown. See [Default parsing](#default-parsing).',
+    },
+    placeholder: {
+      type: 'ComponentType<{ name: string; theme: MarkdownTheme }>',
+      default: 'pulsing skeleton',
+      description:
+        'Rendered while the block is still streaming and has not closed yet. The default is a pulsing box whose height is `theme.layout.componentPlaceholderHeight`.',
+    },
+  }}
+/>
+
+## The three syntaxes
+
+Each registered component can be written in three ways. In the examples below, `chart` and `callout` are registered.
+
+### Fence
+
+A fenced code block whose language is the component name. The content is the input, which is JSON by default. This is the easiest syntax for language models, because they already write fenced JSON reliably.
+
+````md preview
+```chart
+{
+  "title": "Weekly irrigation",
+  "unit": "mm",
+  "data": [
+    { "label": "Sun", "value": 12 },
+    { "label": "Mon", "value": 18 },
+    { "label": "Tue", "value": 9 }
+  ]
+}
+```
+````
+
+### Directive
+
+A container directive opens with `:::name{attributes}` and closes with `:::`. Its body is regular Markdown, which reaches the component as `children`. A leaf directive, `::name{attributes}`, has no body.
+
+```md preview
+:::callout{tone=warning title="Heads up"}
+Soil moisture is **below 20%** in two plots.
+:::
+```
+
+Attribute syntax, shared by directives and tags:
+
+- `key=value`, `key="quoted value"` and `key='single quoted'`.
+- `key={…}` in the JSX style, for example `data={[1, 2, 3]}`. The text between the braces is the value.
+- A bare `key`, which becomes `"true"`.
+- `#id` and `.class` shorthands, which become `id` and `class`.
+
+### Tag
+
+A JSX-like tag whose name is the registry key with its first letter in upper case: `chart` becomes `<Chart />`, and `barChart` becomes `<BarChart />`. The tag name must match exactly, and the tag must start a line. Only registered names are recognized, so other capitalized tags are not treated as components. Tags can be self-closing, or wrap Markdown children.
+
+```md preview
+<Chart title="Yield (t/ha)" data='[{"label":"2025","value":4.8},{"label":"2026","value":5.6}]' />
+```
+
+Fences and directives match the registry key case-insensitively, so ` ```Chart ` and `:::CHART` both resolve to `chart`.
+
+## ComponentInput
+
+`parse` receives a `ComponentInput`:
+
+<TypeTable
+  type={{
+    name: { type: 'string', description: 'The component name as it was written in the source: the fence language, the directive name or the tag name.' },
+    source: {
+      type: "'fence' | 'directive' | 'tag'",
+      description: 'The syntax that produced the block.',
+    },
+    content: {
+      type: 'string',
+      description:
+        'For a fence, the code inside it. For a directive or a tag, the raw Markdown body. It is an empty string for leaf directives and self-closing tags.',
+    },
+    attributes: {
+      type: 'Record<string, string>',
+      description: 'Directive or tag attributes, always as strings. It is empty for a fence.',
+    },
+    meta: {
+      type: 'string | null',
+      description: 'For a fence, the text after the language, as in ```` ```chart compact ````. It is `null` otherwise.',
+    },
+  }}
+/>
+
+### Default parsing
+
+When you don't pass `parse`, the built-in parser runs:
+
+- **Fence**: the content is parsed with `JSON.parse`. An empty fence becomes `{}`, and a value that is not an object becomes `{ value }`. Invalid JSON throws, so the block falls back to a code block.
+- **Directive and tag**: each attribute value is JSON-parsed when it is valid JSON, and kept as a string otherwise. `count=3` becomes `3`, `data='[1,2]'` becomes `[1, 2]`, and `title="Sales"` stays `"Sales"`.
+
+### Custom parsing
+
+Write your own `parse` to validate the input and produce exact props. Throwing marks the input as invalid. Attribute values always arrive as strings, so parse the ones that hold JSON yourself.
+
+```ts
+import { type ComponentInput, defineComponent } from '@phytech/react-native-markdown';
+
+const readChartInput = (input: ComponentInput) =>
+  input.source === 'fence'
+    ? JSON.parse(input.content)
+    : { title: input.attributes.title, data: JSON.parse(input.attributes.data ?? 'null') };
+
+const parseChart = (input: ComponentInput): ChartProps => {
+  const raw = readChartInput(input);
+  if (!Array.isArray(raw.data)) {
+    throw new Error('chart.data must be an array');
+  }
+  return { title: String(raw.title ?? ''), data: raw.data.map(Number) };
+};
+
+export const chart = defineComponent<ChartProps>({ parse: parseChart, render: ChartView });
+```
+
+## ComponentRenderProps
+
+`render` receives:
+
+<TypeTable
+  type={{
+    props: { type: 'Props', description: 'The value that `parse` returned.' },
+    theme: {
+      type: 'MarkdownTheme',
+      description: 'The active theme, so the component can match the colors and spacing around it.',
+    },
+    direction: {
+      type: "'ltr' | 'rtl'",
+      description: 'The direction of the block. Fenced components are always `ltr`.',
+    },
+    children: {
+      type: 'ReactNode',
+      description: 'The rendered Markdown body of a directive or tag. It is `null` for fences and empty bodies.',
+    },
+    onAction: {
+      type: '(action: string, payload?: unknown) => void',
+      description: 'Sends an event to `onComponentAction` on `Markdown` as `{ component, action, payload }`.',
+    },
+  }}
+/>
+
+## Errors and fallbacks
+
+A component never crashes the message. When `parse` throws, or `render` throws during rendering, the block falls back to the plain content:
+
+| Syntax                | Fallback                                     |
+| --------------------- | -------------------------------------------- |
+| Fence                 | A regular code block with the original text. |
+| Directive or tag      | The Markdown body, rendered as regular blocks. |
+| Unregistered fence    | A regular code block.                        |
+| Unregistered directive | The Markdown body.                           |
+
+The error boundary resets when the block's content or attributes change, so a block that failed mid-stream can recover once more text arrives.
+
+## Streaming
+
+While `streaming` is `true`, a component whose block has not closed yet (a fence without its closing backticks, a directive without `:::`, or a tag without `/>` or a closing tag) renders its `placeholder` instead. It renders for real once the block closes. When `streaming` is `false`, every block is parsed and rendered as it is.
+
+## Actions
+
+```tsx
+const chart = defineComponent<ChartProps>({
+  render: ({ props, onAction }) => (
+    <Bars data={props.data} onPressBar={(bar) => onAction('select', bar)} />
+  ),
+});
+
+<Markdown
+  components={{ chart }}
+  onComponentAction={({ component, action, payload }) => {
+    if (component.toLowerCase() === 'chart' && action === 'select') {
+      showDetails(payload);
+    }
+  }}
+>
+  {source}
+</Markdown>;
+```
+
+`component` is the name as it was written, so a tag reports `Chart` and a fence reports `chart`. Compare it case-insensitively.
+
+See the [custom components guide](/docs/guides/custom-components) for design advice and full examples.

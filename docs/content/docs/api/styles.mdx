@@ -1,0 +1,140 @@
+---
+title: Styles
+description: Every key of the styles prop, what it styles and the theme tokens it starts from.
+icon: Brush
+---
+
+The `styles` prop overrides the style of individual elements. Each key is merged with `StyleSheet.flatten` over the default style that `buildStyles(theme)` builds, so you only pass the properties you want to change.
+
+```tsx
+import { StyleSheet } from 'react-native';
+
+const markdownStyles = StyleSheet.create({
+  heading1: { fontSize: 30, letterSpacing: -0.5 },
+  link: { textDecorationLine: 'underline' },
+  table: { borderRadius: 4 },
+});
+
+<Markdown styles={markdownStyles}>{source}</Markdown>;
+```
+
+<Callout title="Theme first">
+  When a change applies to many elements, such as a color, the font size or the spacing, change the
+  [theme token](/docs/api/theme) instead. Use `styles` for changes to one element.
+</Callout>
+
+Define style overrides outside the component, or memoize them, so they keep the same identity between renders.
+
+## Root and text
+
+| Key              | Type        | Styles                                                                          |
+| ---------------- | ----------- | ------------------------------------------------------------------------------- |
+| `root`           | `ViewStyle` | The outer view. The default sets `gap: layout.blockSpacing` between blocks. The `style` prop is applied after it. It also wraps the body of directives and tags. |
+| `paragraph`      | `TextStyle` | Paragraph text: the body font, size, line height and `colors.text`. Plain HTML blocks use it too. |
+| `paragraphGroup` | `ViewStyle` | The view used when a paragraph contains images. The paragraph is split into text and image segments, separated by `spacing.sm`. |
+| `strong`         | `TextStyle` | `**bold**` text.                                                                |
+| `emphasis`       | `TextStyle` | `*italic*` text.                                                                |
+| `delete`         | `TextStyle` | `~~strikethrough~~` text.                                                       |
+| `inlineCode`     | `TextStyle` | `` `inline code` ``: the mono font, `colors.codeText` and `colors.inlineCodeBackground`. |
+| `link`           | `TextStyle` | Links: `colors.link`, with no underline.                                       |
+
+## Headings
+
+| Key                       | Type        | Styles                                                          |
+| ------------------------- | ----------- | --------------------------------------------------------------- |
+| `heading1` to `heading6`  | `TextStyle` | Headings. The size comes from `typography.headingSizes`. `h1` to `h5` use `colors.heading`, and `h6` uses `colors.textMuted`. |
+
+## Blockquotes and alerts
+
+| Key                 | Type        | Styles                                                              |
+| ------------------- | ----------- | ------------------------------------------------------------------- |
+| `blockquote`        | `ViewStyle` | The row that holds the bar and the content.                         |
+| `blockquoteBar`     | `ViewStyle` | The vertical bar, `layout.blockquoteBorderWidth` wide, colored `colors.blockquoteBorder`. The bar is a view, so it sits on the correct side in right-to-left text on every platform. |
+| `blockquoteContent` | `ViewStyle` | The column that holds the quoted blocks.                            |
+| `alert`             | `ViewStyle` | The row of a GitHub alert (`> [!NOTE]`).                            |
+| `alertBar`          | `ViewStyle` | The alert bar. Its color comes from `colors.alerts[kind]`.          |
+| `alertContent`      | `ViewStyle` | The column that holds the title and the content.                    |
+| `alertTitle`        | `TextStyle` | The alert title, which is bold and uses the alert color.            |
+
+## Lists and tasks
+
+| Key                   | Type        | Styles                                                            |
+| --------------------- | ----------- | ----------------------------------------------------------------- |
+| `list`                | `ViewStyle` | A list, with `layout.listItemSpacing` between items.              |
+| `listItem`            | `ViewStyle` | The row that holds the marker and the content.                    |
+| `listMarkerBox`       | `ViewStyle` | The fixed-width column for the bullet, the number or the checkbox (`layout.listMarkerWidth`). |
+| `listMarker`          | `TextStyle` | The bullet or number text, in `colors.textMuted`.                 |
+| `listItemContent`     | `ViewStyle` | The column that holds the item's blocks.                          |
+| `taskCheckbox`        | `ViewStyle` | An unchecked task checkbox (`layout.checkboxSize`).               |
+| `taskCheckboxChecked` | `ViewStyle` | Added to a checked checkbox, filled with `colors.accent`.         |
+| `taskCheckmark`       | `TextStyle` | The `✓` inside a checked checkbox, in `colors.accentContrast`.    |
+
+## Code blocks
+
+| Key                   | Type        | Styles                                                              |
+| --------------------- | ----------- | ------------------------------------------------------------------- |
+| `codeBlock`           | `ViewStyle` | The container, which uses `theme.code.background`, `radii.md` and a hairline border. |
+| `codeBlockHeader`     | `ViewStyle` | The header row with the language and the copy button. It shows when the block has a language or `onCodeCopy` is set. |
+| `codeBlockLanguage`   | `TextStyle` | The language label, in `theme.code.muted`.                          |
+| `codeBlockCopyButton` | `ViewStyle` | The copy button.                                                    |
+| `codeBlockCopyText`   | `TextStyle` | The copy button text (`labels.copy`, then `labels.copied`).         |
+| `codeBlockContent`    | `ViewStyle` | The padding inside the horizontal scroll view.                      |
+| `codeBlockText`       | `TextStyle` | The code text, in the mono font and `theme.code.foreground`. Token colors come from `theme.code.tokens`. |
+
+## Tables
+
+| Key                   | Type        | Styles                                                          |
+| --------------------- | ----------- | --------------------------------------------------------------- |
+| `table`               | `ViewStyle` | The table frame, inside a horizontal scroll view.               |
+| `tableRow`            | `ViewStyle` | A body row, with a hairline top border.                         |
+| `tableHeaderRow`      | `ViewStyle` | The header row, on `colors.surfaceStrong`.                      |
+| `tableStripedRow`     | `ViewStyle` | Added to every second body row (`colors.tableStripe`).          |
+| `tableCell`           | `ViewStyle` | A cell, padded with `layout.tableCellPaddingX` and `tableCellPaddingY`. Its width is measured from the content and kept between `tableMinColumnWidth` and `tableMaxColumnWidth`. |
+| `tableCellText`       | `TextStyle` | Body cell text. Alignment comes from the separator row (`:--`, `:-:` or `--:`). |
+| `tableHeaderCellText` | `TextStyle` | Header cell text, which is bold and uses `colors.heading`.      |
+
+## Images
+
+| Key                 | Type         | Styles                                                         |
+| ------------------- | ------------ | -------------------------------------------------------------- |
+| `image`             | `ImageStyle` | A loaded image. Its width and aspect ratio are set from the real image size, up to the container width. |
+| `imagePlaceholder`  | `ViewStyle`  | The box shown while the image size loads (`layout.imagePlaceholderHeight`). |
+| `imageFallback`     | `ViewStyle`  | The box shown when the image fails to load.                    |
+| `imageFallbackText` | `TextStyle`  | The alt text, or the URL, inside the fallback.                 |
+
+## Math
+
+| Key             | Type        | Styles                                                    |
+| --------------- | ----------- | --------------------------------------------------------- |
+| `inlineMath`    | `TextStyle` | Inline math (`$…$`), in `typography.mathFontFamily`.      |
+| `mathBlock`     | `ViewStyle` | The centered container of block math (`$$…$$`).           |
+| `mathBlockText` | `TextStyle` | Block math text.                                          |
+
+## Footnotes
+
+| Key                 | Type        | Styles                                                          |
+| ------------------- | ----------- | --------------------------------------------------------------- |
+| `footnoteReference` | `TextStyle` | The superscript number in the text, in `colors.link`.           |
+| `footnotes`         | `ViewStyle` | The footnotes section at the end, with a hairline divider above it. |
+| `footnoteItem`      | `ViewStyle` | One footnote row.                                               |
+| `footnoteLabel`     | `TextStyle` | The footnote number.                                            |
+| `footnoteContent`   | `ViewStyle` | The footnote body.                                              |
+
+## Other blocks
+
+| Key                    | Type        | Styles                                                      |
+| ---------------------- | ----------- | ----------------------------------------------------------- |
+| `thematicBreak`        | `ViewStyle` | `---`: a hairline in `colors.border`.                       |
+| `componentPlaceholder` | `ViewStyle` | The pulsing skeleton of a custom component that is still streaming (`layout.componentPlaceholderHeight`). |
+
+## Types
+
+```ts
+import type {
+  MarkdownStyleKey, // keyof MarkdownStyles
+  MarkdownStyleOverrides, // Partial map of every key
+  MarkdownStyles,
+} from '@phytech/react-native-markdown';
+```
+
+`buildStyles(theme)` returns the full `MarkdownStyles` object for a theme. Custom renderers receive the merged result as `styles`.

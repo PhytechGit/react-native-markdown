@@ -1,0 +1,82 @@
+---
+title: MarkdownProvider
+description: Share one Markdown configuration across every Markdown component in a subtree.
+icon: Boxes
+---
+
+`MarkdownProvider` accepts every [`MarkdownConfig`](/docs/api/markdown#markdownconfig) option. Each `Markdown` inside it uses those options as its defaults.
+
+```tsx
+import { MarkdownProvider, ONE_DARK, ONE_LIGHT } from '@phytech/react-native-markdown';
+import * as Clipboard from 'expo-clipboard';
+
+import { chart } from './markdown/chart';
+
+export const App = () => (
+  <MarkdownProvider
+    components={{ chart }}
+    codeThemes={{ light: ONE_LIGHT, dark: ONE_DARK }}
+    theme={{ colors: { accent: '#16A34A', link: '#16A34A' } }}
+    onCodeCopy={(code) => Clipboard.setStringAsync(code)}
+  >
+    <Navigation />
+  </MarkdownProvider>
+);
+```
+
+## Props
+
+<TypeTable
+  type={{
+    children: {
+      type: 'ReactNode',
+      required: true,
+      description: 'The subtree that receives the configuration.',
+    },
+    '...config': {
+      type: 'MarkdownConfig',
+      description:
+        'Any `Markdown` prop except `children`, `style`, `testID`, `maxBlocks` and `truncatedFooter`. See [Markdown](/docs/api/markdown).',
+    },
+  }}
+/>
+
+## How options merge
+
+Options merge **per key**, from the outermost provider to the `Markdown` itself:
+
+1. Library defaults.
+2. Each `MarkdownProvider`, from the outside in.
+3. The props on `Markdown`.
+
+A key that is set at a closer level replaces the value from the outer level as a whole. Values are not merged deeply. For example, if a screen passes `components={{ table: tableCard }}`, the app-level `components={{ chart }}` no longer applies to that screen. Include both maps when you need both:
+
+```tsx
+import { APP_COMPONENTS } from './markdown/components';
+
+<Markdown components={{ ...APP_COMPONENTS, table: tableCard }}>{source}</Markdown>;
+```
+
+A key set to `undefined` is ignored, so it does not clear a value from an outer level.
+
+<Callout title="Theme overrides are the exception">
+  The `theme` override is deep-merged with the built-in theme of the active color scheme. A provider
+  that sets `theme`, however, is still replaced as a whole by a `theme` prop on `Markdown`.
+</Callout>
+
+## Nesting
+
+Providers can be nested. A screen can add or change options for its own subtree, and keep everything else from the app-level provider:
+
+```tsx
+<MarkdownProvider colorScheme="auto" onLinkPress={openInAppBrowser}>
+  <ChatScreen />
+  <MarkdownProvider direction="rtl" selectable>
+    <HebrewArticleScreen />
+  </MarkdownProvider>
+</MarkdownProvider>
+```
+
+## Performance
+
+The provider compares object props by value, so an inline object such as `theme={{ … }}` with the same content keeps the same configuration. Functions inside them are compared by reference, so define `renderers` entries, component definitions and a custom `highlighter` once, outside the component. Callbacks are an exception: the library reads them through a ref, so passing a new function on every render does not re-render the blocks.

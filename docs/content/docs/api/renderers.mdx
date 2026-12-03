@@ -1,0 +1,142 @@
+---
+title: Renderers
+description: Replace how any block type, link, inline image or inline math renders, with access to the default renderer.
+icon: Blocks
+---
+
+The `renderers` prop replaces the rendering of a node type. Each renderer receives the typed AST node, the theme, the merged styles, and `renderDefault`, which renders what the library would have rendered. You can wrap the default, change it, or replace it.
+
+```tsx
+import { Markdown, type MarkdownRenderers } from '@phytech/react-native-markdown';
+import { Text, View } from 'react-native';
+
+const renderers: MarkdownRenderers = {
+  heading: ({ node, renderDefault }) =>
+    node.depth === 1 ? <View style={titleStyles.wrapper}>{renderDefault()}</View> : renderDefault(),
+  thematicBreak: () => <Text style={titleStyles.divider}>· · ·</Text>,
+};
+
+<Markdown renderers={renderers}>{source}</Markdown>;
+```
+
+Define the renderer functions outside the component, or memoize them. Functions are compared by reference, so a new function on every render re-creates the configuration.
+
+<Callout title="Renderers or components?">
+  A renderer changes how **standard Markdown** looks, such as headings, tables or links. To add **new
+  content types**, such as a chart or a product card, register a [component](/docs/api/define-component).
+</Callout>
+
+## Block renderers
+
+A block renderer receives `BlockRendererProps<Type>`:
+
+<TypeTable
+  type={{
+    node: {
+      type: 'Extract<BlockNode, { type: Type }>',
+      description: 'The block, typed by its key. For example, `heading` receives a `HeadingNode` with `depth`, `slug` and `children`. See [AST types](/docs/api/types).',
+    },
+    theme: { type: 'MarkdownTheme', description: 'The resolved theme.' },
+    styles: {
+      type: 'MarkdownStyles',
+      description: 'The styles built from the theme, with your `styles` overrides merged in.',
+    },
+    direction: {
+      type: "'ltr' | 'rtl'",
+      description: 'The direction resolved for this block, from its own text or from the `direction` prop.',
+    },
+    renderDefault: { type: '() => ReactNode', description: 'Renders the built-in output for this node.' },
+    renderBlocks: {
+      type: '(nodes: BlockNode[]) => ReactNode',
+      description: 'Renders child blocks, for example the children of a blockquote or an alert, with all your overrides applied.',
+    },
+    renderInline: {
+      type: '(nodes: InlineNode[]) => ReactNode',
+      description: 'Renders inline children, for example `node.children` of a heading or a paragraph, inside your own `Text`.',
+    },
+  }}
+/>
+
+| Key                  | Node                     | Notes                                                                 |
+| -------------------- | ------------------------ | --------------------------------------------------------------------- |
+| `heading`            | `HeadingNode`            | `depth` is 1 to 6. `slug` is the anchor for `#links`.                 |
+| `paragraph`          | `ParagraphNode`          |                                                                       |
+| `blockquote`         | `BlockquoteNode`         | Not called for alerts. Those use `alert`.                             |
+| `alert`              | `AlertNode`              | `kind` is `note`, `tip`, `important`, `warning` or `caution`.         |
+| `list`               | `ListNode`               | `ordered`, `start`, nesting `depth` and `items`. It renders its items itself. |
+| `listItem`           | `ListItemNode`           | Lists render their own items, so to change items, override `list`.    |
+| `code`               | `CodeNode`               | Called for every fence, including fences whose language is a registered component. Call `renderDefault()` to keep components working. |
+| `table`              | `TableNode`              | `align`, `header` and `rows`. Every cell has `children` and `plainText`. |
+| `thematicBreak`      | `ThematicBreakNode`      |                                                                       |
+| `html`               | `HtmlNode`               | `value` is the text with the tags stripped.                           |
+| `component`          | `ComponentNode`          | Directives and tags, registered or not.                               |
+| `math`               | `MathNode`               | `value` is the raw LaTeX.                                             |
+| `footnoteDefinition` | `FootnoteDefinitionNode` | The default renders nothing at the definition's position, because footnotes are listed at the end. A renderer here also renders the definition where it appears in the source. |
+
+## Inline renderers
+
+`link`, `inlineImage` and `inlineMath` receive `InlineRendererProps<Node>`. These props are the same as for blocks, except that there is no `direction` and no `renderBlocks`.
+
+| Key           | Node             | Default output                                                                 |
+| ------------- | ---------------- | ------------------------------------------------------------------------------ |
+| `link`        | `LinkNode`       | A nested `Text` with `styles.link`, `onPress` and `onLongPress` wired to your callbacks, and `accessibilityRole="link"`. |
+| `inlineImage` | `ImageNode`      | The alt text. An image that is alone in a paragraph, or between text, renders as a full image block. `inlineImage` is used only where an image can't leave the text, such as inside a link, a heading or a table cell. |
+| `inlineMath`  | `InlineMathNode` | `convertLatex(node.value)` with `styles.inlineMath`.                           |
+
+Inline renderers are placed inside a `Text`, so they should return a `Text` or a string.
+
+## Recipes
+
+### Mark external links
+
+```tsx
+const renderers: MarkdownRenderers = {
+  link: ({ node, renderDefault }) =>
+    node.url.startsWith('http') ? <Text>{renderDefault()} ↗</Text> : renderDefault(),
+};
+```
+
+### Typeset math with a native math view
+
+For example, with a third-party math view:
+
+```tsx
+import MathView from 'react-native-math-view';
+
+const renderers: MarkdownRenderers = {
+  math: ({ node }) => <MathView math={node.value} />,
+  inlineMath: ({ node }) => <MathView math={node.value} />,
+};
+```
+
+### Add a caption under every table
+
+```tsx
+const renderers: MarkdownRenderers = {
+  table: ({ node, renderDefault, styles }) => (
+    <View>
+      {renderDefault()}
+      <Text style={styles.imageFallbackText}>{node.rows.length} rows</Text>
+    </View>
+  ),
+};
+```
+
+### Share a heading link on long press
+
+```tsx
+const renderers: MarkdownRenderers = {
+  heading: ({ node, renderDefault }) => (
+    <Pressable onLongPress={() => share(`#${node.slug}`)}>{renderDefault()}</Pressable>
+  ),
+};
+```
+
+## Memoization
+
+Blocks are memoized by their raw source. They re-render when the text of the block changes, or when the `Markdown` configuration, including `renderers`, changes. If a renderer closes over app state, choose one of these:
+
+- Memoize the `renderers` object on that state, so a new object is created when the state changes.
+- Return a component from the renderer that reads the state from your own context.
+
+A renderer is called as a plain function, not as a component. Put hooks in a component that the renderer returns, not in the renderer itself.

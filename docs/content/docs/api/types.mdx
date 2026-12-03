@@ -1,0 +1,124 @@
+---
+title: AST types
+description: The typed syntax tree that parseMarkdown produces and that renderers receive.
+icon: Braces
+---
+
+`parseMarkdown` and the streaming parser produce a `MarkdownDocument`, a tree of typed nodes. Custom [renderers](/docs/api/renderers) receive these nodes, so you can read them with full type safety.
+
+```ts
+import type { BlockNode, HeadingNode, InlineNode, MarkdownDocument } from '@phytech/react-native-markdown';
+```
+
+## Document
+
+```ts
+interface MarkdownDocument {
+  blocks: BlockNode[];
+  footnotes: FootnoteDefinitionNode[];
+  direction: Direction | null;
+}
+
+type Direction = 'ltr' | 'rtl';
+```
+
+## Block nodes
+
+Every block shares these fields:
+
+```ts
+interface BlockBase {
+  key: string; // stable position key, such as "0" or a nested path
+  raw: string; // the Markdown source of this block
+  direction: Direction | null; // from the first strong character; null if there is none
+}
+```
+
+| Type                 | Interface                | Extra fields                                                                                                                         |
+| -------------------- | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `heading`            | `HeadingNode`            | `depth: 1 \| 2 \| 3 \| 4 \| 5 \| 6`, `slug: string`, `children: InlineNode[]`                                                       |
+| `paragraph`          | `ParagraphNode`          | `children: InlineNode[]`                                                                                                             |
+| `blockquote`         | `BlockquoteNode`         | `children: BlockNode[]`                                                                                                              |
+| `alert`              | `AlertNode`              | `kind: AlertKind`, `children: BlockNode[]`                                                                                           |
+| `list`               | `ListNode`               | `ordered: boolean`, `start: number`, `depth: number` (0 at the top level), `items: ListItemNode[]`                                   |
+| `listItem`           | `ListItemNode`           | `checked: boolean \| null` (`null` for a regular item), `taskIndex: number \| null` (the task's position in the document), `children: BlockNode[]` |
+| `code`               | `CodeNode`               | `lang: string \| null`, `meta: string \| null`, `value: string`, `isClosed: boolean`                                                 |
+| `table`              | `TableNode`              | `align: TableAlign[]`, `header: TableCell[]`, `rows: TableCell[][]`                                                                  |
+| `thematicBreak`      | `ThematicBreakNode`      |                                                                                                                                      |
+| `html`               | `HtmlNode`               | `value: string` (with the tags stripped)                                                                                             |
+| `component`          | `ComponentNode`          | `name: string`, `source: ComponentSource` (`'directive' \| 'tag'`), `attributes: Record<string, string>`, `content: string`, `children: BlockNode[]`, `isClosed: boolean` |
+| `math`               | `MathNode`               | `value: string` (raw LaTeX), `isClosed: boolean`                                                                                     |
+| `footnoteDefinition` | `FootnoteDefinitionNode` | `id: string`, `children: BlockNode[]`                                                                                                |
+
+```ts
+type AlertKind = 'note' | 'tip' | 'important' | 'warning' | 'caution';
+type TableAlign = 'left' | 'center' | 'right' | null;
+
+interface TableCell {
+  children: InlineNode[];
+  plainText: string;
+}
+```
+
+`isClosed` is `false` while a fence, a component or a math block is still missing its closing marker. That happens in streaming text, or when a document is cut off.
+
+Fenced components are not a separate node type. A fence whose `lang` matches a registered component is a `code` node, and the renderer decides to render the component.
+
+## Inline nodes
+
+| Type                | Interface               | Fields                                                     |
+| ------------------- | ----------------------- | ---------------------------------------------------------- |
+| `text`              | `TextNode`              | `value: string`                                            |
+| `strong`            | `StrongNode`            | `children: InlineNode[]`                                   |
+| `emphasis`          | `EmphasisNode`          | `children: InlineNode[]`                                   |
+| `delete`            | `DeleteNode`            | `children: InlineNode[]`                                   |
+| `inlineCode`        | `InlineCodeNode`        | `value: string`                                            |
+| `link`              | `LinkNode`              | `url: string` (empty when unsafe), `title: string \| null`, `children: InlineNode[]` |
+| `image`             | `ImageNode`             | `url: string` (empty when unsafe), `alt: string`, `title: string \| null` |
+| `break`             | `BreakNode`             |                                                            |
+| `inlineMath`        | `InlineMathNode`        | `value: string`                                            |
+| `footnoteReference` | `FootnoteReferenceNode` | `id: string`                                               |
+
+HTML entities are decoded, and inline HTML is reduced to its text. A `<br>` tag becomes a `break`.
+
+## Union and helper types
+
+```ts
+type BlockNode =
+  | HeadingNode | ParagraphNode | BlockquoteNode | ListNode | ListItemNode | CodeNode
+  | TableNode | ThematicBreakNode | HtmlNode | ComponentNode | AlertNode | MathNode
+  | FootnoteDefinitionNode;
+
+type InlineNode =
+  | TextNode | StrongNode | EmphasisNode | DeleteNode | InlineCodeNode | LinkNode
+  | ImageNode | BreakNode | InlineMathNode | FootnoteReferenceNode;
+
+type BlockType = BlockNode['type'];
+type InlineType = InlineNode['type'];
+type HeadingDepth = 1 | 2 | 3 | 4 | 5 | 6;
+```
+
+## Walking the tree
+
+```ts
+import { type BlockNode, getBlockPlainText, parseMarkdown } from '@phytech/react-native-markdown';
+
+const collectHeadings = (blocks: BlockNode[]) =>
+  blocks.flatMap((block) =>
+    block.type === 'heading' ? [{ depth: block.depth, slug: block.slug, text: getBlockPlainText(block) }] : [],
+  );
+
+const toc = collectHeadings(parseMarkdown(source).blocks);
+```
+
+## Other exported types
+
+| Type                                                                       | Where it is documented                              |
+| -------------------------------------------------------------------------- | --------------------------------------------------- |
+| `MarkdownProps`, `MarkdownConfig`, `MarkdownProviderProps`, `MarkdownCallbacks`, `LinkPressInfo`, `LinkPressHandler`, `MarkdownLabels`, `DirectionMode` | [Markdown](/docs/api/markdown) |
+| `MarkdownComponent`, `MarkdownComponentDefinition`, `ComponentInput`, `ComponentInputSource`, `ComponentRenderProps`, `ComponentPlaceholderProps`, `ComponentActionEvent`, `MarkdownComponents` | [defineComponent](/docs/api/define-component) |
+| `MarkdownTheme`, `MarkdownThemeOverride`, `MarkdownColors`, `MarkdownTypography`, `MarkdownSpacing`, `MarkdownRadii`, `MarkdownLayout`, `ColorScheme`, `ColorSchemePreference`, `DeepPartial`, `CodeTheme`, `CodeTokenStyle`, `CodeTokenStyles` | [Theme](/docs/api/theme) |
+| `MarkdownStyles`, `MarkdownStyleKey`, `MarkdownStyleOverrides`             | [Styles](/docs/api/styles)                          |
+| `MarkdownRenderers`, `BlockRenderer`, `BlockRendererProps`, `InlineRendererProps`, `RendererHelpers` | [Renderers](/docs/api/renderers) |
+| `ParseOptions`, `IncrementalParser`, `CodeHighlighter`, `CodeLine`, `CodeToken`, `HighlightKind`, `StyledHighlightKind`, `HighlightRule`, `LanguageDefinition` | [Core API](/docs/api/core) |
+| `CLikeLanguageOptions` | Options for building a C-like language definition. Most apps don't need it. |

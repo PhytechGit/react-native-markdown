@@ -1,0 +1,229 @@
+---
+title: Markdown
+description: Every prop of the Markdown component, with its type, default value and behavior.
+icon: FileText
+---
+
+`Markdown` renders a Markdown string as React Native components (`View` and `Text`), in pure JS. It runs unchanged on iOS, Android and React Native Web.
+
+```tsx
+import { Markdown } from '@phytech/react-native-markdown';
+
+<Markdown onLinkPress={(url) => console.log(url)}>{source}</Markdown>;
+```
+
+`Markdown` accepts every option of [`MarkdownConfig`](#markdownconfig), plus five props of its own: `children`, `style`, `testID`, `maxBlocks` and `truncatedFooter`. Any option you leave out falls back to the nearest [`MarkdownProvider`](/docs/api/markdown-provider), and then to the library default.
+
+## Content
+
+<TypeTable
+  type={{
+    children: {
+      type: 'string',
+      required: true,
+      description: 'The Markdown source to render.',
+    },
+    style: {
+      type: 'StyleProp<ViewStyle>',
+      description: "Style for the root view. It is applied after `styles.root`.",
+    },
+    testID: {
+      type: 'string',
+      description: 'Test ID for the root view.',
+    },
+    maxBlocks: {
+      type: 'number',
+      description: 'Renders only the first `maxBlocks` top-level blocks, for previews such as a conversation list or a feed card. Nested blocks count as part of their parent. When blocks are cut, footnotes are hidden and `truncatedFooter` renders instead.',
+    },
+    truncatedFooter: {
+      type: 'ReactNode',
+      description: 'Rendered after the last block, only when `maxBlocks` cut the content. Use it for a "Read more" button. `MarkdownProvider` does not accept it.',
+    },
+  }}
+/>
+
+A preview that shows the first three blocks and a button when there is more:
+
+```tsx
+<Markdown maxBlocks={3} truncatedFooter={<ReadMoreButton onPress={openThread} />}>
+  {message.text}
+</Markdown>
+```
+
+## Parsing
+
+<TypeTable
+  type={{
+    gfm: {
+      type: 'boolean',
+      default: 'true',
+      description: 'Enables GitHub Flavored Markdown: tables, task lists, strikethrough and autolinks.',
+    },
+    breaks: {
+      type: 'boolean',
+      default: 'false',
+      description: 'Turns single line breaks inside a paragraph into hard breaks.',
+    },
+    math: {
+      type: 'boolean',
+      default: 'true',
+      description: "Parses `$…$` and `\\(…\\)` as inline math, and `$$…$$` and `\\[…\\]` as block math. Turn it off when your content uses dollar signs for prices.",
+    },
+    streaming: {
+      type: 'boolean',
+      default: 'false',
+      description:
+        'Turns on incremental parsing for text that is still arriving. Finished blocks are settled and keep their identity, and only the last block is parsed again. Unclosed markers are repaired, and custom components show a placeholder until they close.',
+    },
+    streamingCaret: {
+      type: 'boolean | string',
+      default: 'false',
+      description: "Shows a caret after the last text while `streaming` is `true`. `true` uses `▍`, and a string uses that string.",
+    },
+  }}
+/>
+
+## Appearance
+
+<TypeTable
+  type={{
+    colorScheme: {
+      type: "'auto' | 'light' | 'dark'",
+      default: "'auto'",
+      description: "`auto` follows `useColorScheme()` and picks `LIGHT_THEME` or `DARK_THEME`.",
+    },
+    theme: {
+      type: 'MarkdownThemeOverride',
+      description: "A deep-partial override of the theme tokens (colors, typography, spacing, radii, layout and code), merged over the theme for the active color scheme. Pass only the tokens you change. See [Theme](/docs/api/theme).",
+    },
+    codeThemes: {
+      type: 'Partial<Record<ColorScheme, CodeTheme>>',
+      description: "The code theme for each color scheme, for example `{ light: ONE_LIGHT, dark: DRACULA }`. It takes precedence over `theme.code`.",
+    },
+    styles: {
+      type: 'MarkdownStyleOverrides',
+      description: "A style for each element, merged over the style built from the theme. See [Styles](/docs/api/styles).",
+    },
+    direction: {
+      type: "'auto' | 'ltr' | 'rtl'",
+      default: "'auto'",
+      description: "`auto` detects the direction of each block from its first strong character. `ltr` and `rtl` force one direction for every block. Code and math are always left-to-right.",
+    },
+    labels: {
+      type: '{ copy?: string; copied?: string; alerts?: Partial<Record<AlertKind, string>> }',
+      default: "{ copy: 'Copy', copied: 'Copied', alerts: { note: 'Note', … } }",
+      description: 'Text for the copy button and the alert titles. Pass only the keys you want to localize.',
+    },
+    selectable: {
+      type: 'boolean',
+      default: 'false',
+      description: 'Makes all text selectable.',
+    },
+    allowFontScaling: {
+      type: 'boolean',
+      default: 'true',
+      description: "Passed to every `Text`, so the text follows the system font size.",
+    },
+    maxFontSizeMultiplier: {
+      type: 'number',
+      description: "Passed to every `Text`. It caps how far the system font size can scale the text.",
+    },
+  }}
+/>
+
+## Extending
+
+<TypeTable
+  type={{
+    components: {
+      type: 'Record<string, MarkdownComponent>',
+      description: "Custom components created with `defineComponent`. Each key is the name you use in a fence, a directive or a tag. Keys are matched case-insensitively. See [defineComponent](/docs/api/define-component).",
+    },
+    renderers: {
+      type: 'MarkdownRenderers',
+      description: "Replaces the renderer for a block type (`heading`, `table`, `code`…) or for the inline `link`, `inlineImage` and `inlineMath`. See [Renderers](/docs/api/renderers).",
+    },
+    highlighter: {
+      type: 'CodeHighlighter | false',
+      default: 'highlightCode',
+      description: "A function `(code, language) => CodeLine[]` that tokenizes code blocks. `false` turns highlighting off. The default is the built-in tokenizer, which has no dependencies.",
+    },
+    imageHeaders: {
+      type: 'Record<string, string>',
+      description: "Headers sent with every image request, for example an `Authorization` header.",
+    },
+    allowedImagePrefixes: {
+      type: 'readonly string[]',
+      description: "URL prefixes that images may load from, such as `'https://cdn.example.com/'`. Matching ignores case. A blocked image makes no request and shows its alt text, or nothing when it has no alt text. By default every URL loads.",
+    },
+  }}
+/>
+
+## Events
+
+<TypeTable
+  type={{
+    onLinkPress: {
+      type: '(url: string, info: LinkPressInfo) => boolean | undefined',
+      description: "Called when a link is pressed. `info` is `{ title, text }`. Return `false` to stop the default behavior. Otherwise, links that start with `#` are passed to `onAnchorPress`, and other links are opened with `Linking.openURL`.",
+    },
+    onLinkLongPress: {
+      type: '(url: string, info: LinkPressInfo) => void',
+      description: 'Called when a link is long-pressed.',
+    },
+    onAnchorPress: {
+      type: '(anchor: string) => void',
+      description: "Called for in-document links such as `[Setup](#setup)` and for footnote references. `anchor` is the slug without `#`, for example `setup` or `footnote-1`. On the web, the page also scrolls to the target.",
+    },
+    onImagePress: {
+      type: '(url: string, alt: string) => void',
+      description: 'Makes images pressable and reports the image that was pressed.',
+    },
+    onTaskToggle: {
+      type: '(taskIndex: number, checked: boolean) => void',
+      description: "Makes task-list checkboxes interactive. `taskIndex` counts tasks in document order, starting at 0. `checked` is the new value. Update your source to persist the change.",
+    },
+    onCodeCopy: {
+      type: '(code: string, language: string | null) => void',
+      description: "Shows a copy button in the code block header. React Native has no built-in clipboard, so pass your own call, for example `Clipboard.setStringAsync` from `expo-clipboard`.",
+    },
+    onComponentAction: {
+      type: '(event: ComponentActionEvent) => void',
+      description: "Receives the actions that custom components send with `onAction`. `event` is `{ component, action, payload }`.",
+    },
+  }}
+/>
+
+## Defaults at a glance
+
+```tsx
+<Markdown
+  colorScheme="auto"
+  direction="auto"
+  gfm
+  math
+  breaks={false}
+  selectable={false}
+  allowFontScaling
+  streaming={false}
+  streamingCaret={false}
+>
+  {source}
+</Markdown>
+```
+
+## MarkdownConfig
+
+Every prop except `children`, `style`, `testID`, `maxBlocks` and `truncatedFooter` belongs to the `MarkdownConfig` type. `MarkdownProvider` accepts the same type, so you can move any of these props to the provider.
+
+```ts
+import type { MarkdownConfig, MarkdownProps } from '@phytech/react-native-markdown';
+```
+
+## Behavior notes
+
+- **Memoization**: every block is wrapped in `React.memo`, keyed by its position and compared by its raw source. When `children` changes, only the blocks whose text changed re-render. A new configuration, such as a new `theme` or `renderers` object, re-renders every block.
+- **Callbacks**: callbacks are read through a ref. Passing a new function on every render does not re-render the blocks.
+- **Unsafe URLs**: link and image URLs with a protocol other than `http:`, `https:`, `mailto:`, `tel:` or `sms:` are emptied. A `javascript:` link still shows its text, but pressing it does nothing.
+- **HTML**: raw HTML is never executed. Tags are stripped, except that `<br>` becomes a line break, and the text that remains renders as a paragraph.
+- **Footnotes**: footnote definitions are collected and rendered as a numbered list at the end, in the order they are referenced.
