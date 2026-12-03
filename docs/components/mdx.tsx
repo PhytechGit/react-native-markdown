@@ -1,0 +1,39 @@
+import { Accordion, Accordions } from 'fumadocs-ui/components/accordion';
+import { File, Files, Folder } from 'fumadocs-ui/components/files';
+import { Step, Steps } from 'fumadocs-ui/components/steps';
+import { Tab, Tabs } from 'fumadocs-ui/components/tabs';
+import defaultMdxComponents from 'fumadocs-ui/mdx';
+import type { MDXComponents } from 'mdx/types';
+
+import { MarkdownExample } from '@/components/live/MarkdownExample';
+import { BenchmarkChart } from '@/components/mdx/BenchmarkChart';
+import { BenchmarkHighlights } from '@/components/mdx/BenchmarkHighlights';
+import { FeatureMatrix } from '@/components/mdx/FeatureMatrix';
+import { RichTypeTable } from '@/components/mdx/RichTypeTable';
+
+export function getMDXComponents(components?: MDXComponents) {
+  return {
+    ...defaultMdxComponents,
+    Accordion,
+    Accordions,
+    BenchmarkChart,
+    BenchmarkHighlights,
+    FeatureMatrix,
+    File,
+    Files,
+    Folder,
+    MarkdownExample,
+    Step,
+    Steps,
+    Tab,
+    Tabs,
+    TypeTable: RichTypeTable,
+    ...components,
+  } satisfies MDXComponents;
+}
+
+export const useMDXComponents = getMDXComponents;
+
+declare global {
+  type MDXProvidedComponents = ReturnType<typeof getMDXComponents>;
+}
