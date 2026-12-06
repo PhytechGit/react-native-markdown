@@ -1,3 +1,4 @@
+import type { Direction } from '@/core';
 import type { MarkdownCallbacks, MarkdownLabels } from '@/renderer/typescript/config.types';
 
 export const DEFAULT_LABELS: MarkdownLabels = {
@@ -17,6 +18,14 @@ export const COPY_FEEDBACK_DURATION_MS = 1500;
 export const DEFAULT_LIST_BULLET = '•';
 
 export const LIST_BULLETS: readonly string[] = [DEFAULT_LIST_BULLET, '◦', '▪'];
+
+export const RTL_MARK = '\u200F';
+
+// The trailing right-to-left mark keeps the period on the text side of the number, on every platform.
+export const ORDERED_MARKER_SUFFIX: Readonly<Record<Direction, string>> = {
+  ltr: '.',
+  rtl: `.${RTL_MARK}`,
+};
 
 export const TASK_CHECKMARK = '✓';
 

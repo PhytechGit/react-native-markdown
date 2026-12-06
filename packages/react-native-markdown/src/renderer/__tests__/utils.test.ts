@@ -1,4 +1,5 @@
 import { parseMarkdown, type TableCell, type TableNode } from '@/core';
+import { RTL_MARK } from '@/renderer/constants/renderer.constants';
 import { DARK_THEME, LIGHT_THEME } from '@/renderer/constants/theme.constants';
 import { createTheme } from '@/renderer/theme/createTheme';
 import {
@@ -66,13 +67,18 @@ describe('resolveDirection', () => {
 
 describe('getListMarker', () => {
   it('numbers ordered lists from start and cycles bullets by depth', () => {
-    expect(getListMarker(true, 3, 1, 0)).toBe('4.');
-    expect([0, 1, 2, 3].map((depth) => getListMarker(false, 1, 0, depth))).toEqual([
+    expect(getListMarker(true, 3, 1, 0, 'ltr')).toBe('4.');
+    expect([0, 1, 2, 3].map((depth) => getListMarker(false, 1, 0, depth, 'ltr'))).toEqual([
       '•',
       '◦',
       '▪',
       '•',
     ]);
+  });
+
+  it('keeps the ordered marker period on the text side in right-to-left items', () => {
+    expect(getListMarker(true, 1, 0, 0, 'rtl')).toBe(`1.${RTL_MARK}`);
+    expect(getListMarker(false, 1, 0, 0, 'rtl')).toBe('•');
   });
 });
 

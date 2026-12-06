@@ -15,14 +15,17 @@ export const List = ({ node, direction }: DirectionalBlockProps<ListNode>) => {
   const inherited = useContext(DirectionContext);
   return (
     <View accessibilityRole="list" style={[styles.list, LAYOUT_DIRECTION_STYLES[direction]]}>
-      {node.items.map((item, index) => (
-        <ListItem
-          key={item.key}
-          node={item}
-          direction={resolveDirection(directionMode, item.direction, inherited)}
-          marker={getListMarker(node.ordered, node.start, index, node.depth)}
-        />
-      ))}
+      {node.items.map((item, index) => {
+        const itemDirection = resolveDirection(directionMode, item.direction, inherited);
+        return (
+          <ListItem
+            key={item.key}
+            node={item}
+            direction={itemDirection}
+            marker={getListMarker(node.ordered, node.start, index, node.depth, itemDirection)}
+          />
+        );
+      })}
     </View>
   );
 };
