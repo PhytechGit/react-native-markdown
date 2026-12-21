@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+  id-token: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          registry-url: https://registry.npmjs.org
+      - name: Check the tag matches the package version
+        run: |
+          version=$(node -p "require('./packages/react-native-markdown/package.json').version")
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "Tag $GITHUB_REF_NAME does not match package version $version"
+            exit 1
+          fi
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm build
+      - run: pnpm typecheck
+      - run: pnpm test
+      - name: Publish to npm through trusted publishing
+        working-directory: packages/react-native-markdown
+        run: |
+          if npm view "@phytech/react-native-markdown@${GITHUB_REF_NAME#v}" version >/dev/null 2>&1; then
+            echo "Version already on npm, skipping publish"
+          else
+            npm publish
+          fi
+      - run: gh release create "$GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

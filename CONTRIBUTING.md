@@ -50,3 +50,4 @@ Changes to the parser or the streaming path should keep `pnpm bench` at least as
 - Use [Conventional Commits](https://www.conventionalcommits.org/): `feat(core): …`, `fix(renderer): …`, `docs: …`, `chore: …`.
 - Commits are authored by the person who makes them. Don't add `Co-Authored-By` trailers, "Generated with" lines or signatures from AI tools to commits, pull requests, code or comments, and don't commit AI tool folders such as `.claude/` or `.cursor/`.
 - Add an entry under `Unreleased` in `packages/react-native-markdown/CHANGELOG.md` for every user-facing change.
+- To release, bump `version` in `packages/react-native-markdown/package.json`, date the changelog section, merge to `main`, then push a matching tag such as `v0.1.0`. The Release workflow checks, tests and publishes to npm through trusted publishing (no token), then creates the GitHub release.
