@@ -34,6 +34,9 @@ updates:
         update-types: ["version-update:semver-major"]
       - dependency-name: "expo"
         update-types: ["version-update:semver-major"]
+      # TypeScript 7 is the native compiler: move to it by hand once the build tools support it.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
       # The benchmark compares against the competing libraries' published versions on purpose.
       - dependency-name: "react-native-markdown-display"
       - dependency-name: "react-native-marked"
