@@ -2,6 +2,12 @@
 
 All notable changes to this package are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- While streaming, a paragraph no longer splits in two when its next line briefly looks like the start of a directive (`:::`). A block now settles only once a blank line follows it.
+
 ## [0.1.2] - 2026-12-21
 
 ### Security

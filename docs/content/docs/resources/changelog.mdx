@@ -6,6 +6,10 @@ icon: ScrollText
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). The source of truth is [`CHANGELOG.md`](https://github.com/PhytechGit/react-native-markdown/blob/main/packages/react-native-markdown/CHANGELOG.md) in the repository.
 
+## Unreleased
+
+While streaming, a paragraph no longer splits in two when its next line briefly looks like the start of a directive (`:::`). A block now settles only once a blank line follows it.
+
 ## 0.1.2 (2026-12-21)
 
 Streaming repair and LaTeX conversion now run in linear time. Before, a long crafted line, such as many `[` or `](` in a row, or a long run of spaces, could block the JS thread for seconds.

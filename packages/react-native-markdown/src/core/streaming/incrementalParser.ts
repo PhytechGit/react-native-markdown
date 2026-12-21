@@ -19,9 +19,13 @@ const EMPTY_STATE: StreamState = {
   document: { blocks: [], footnotes: [], direction: null },
 };
 
+const isSpace = (token: Token) => token.type === SPACE_TOKEN_TYPE;
+
+// A block only settles once a blank line follows it: without one, the next line can still turn out
+// to be its continuation, for example a paragraph followed by what looked like the start of a directive.
 const splitAtLastBlock = (tokens: Token[]): TokenSplit => {
-  const lastContentIndex = tokens.findLastIndex((token) => token.type !== SPACE_TOKEN_TYPE);
-  const splitIndex = Math.max(lastContentIndex, 0);
+  const lastContentIndex = tokens.findLastIndex((token) => !isSpace(token));
+  const splitIndex = tokens.slice(0, Math.max(lastContentIndex, 0)).findLastIndex(isSpace) + 1;
   return { settled: tokens.slice(0, splitIndex), open: tokens.slice(splitIndex) };
 };
 

@@ -97,6 +97,11 @@ describe('createIncrementalParser', () => {
     expect(streamInChunks(source, 1)).toEqual(parseMarkdown(source));
   });
 
+  it('does not settle a paragraph whose next line looked like a directive', () => {
+    const source = ':::\n:::https://x.com';
+    expect(streamInChunks(source, 8)).toEqual(parseMarkdown(source));
+  });
+
   it('returns the same document for the same source', () => {
     const parser = createIncrementalParser();
     const first = parser.parse('# A\n\ntext');
