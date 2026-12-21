@@ -35,6 +35,6 @@
     "mdast-util-mdx-jsx": "^3.2.2",
     "postcss": "^8.5.32",
     "tailwindcss": "^4.3.5",
-    "typescript": "~6.0.3"
+    "typescript": "~7.1.2"
   }
 }
