@@ -1,0 +1,53 @@
+# Weekly grouped update PRs, plus security PRs whenever an advisory lands.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: chore(deps)
+    open-pull-requests-limit: 10
+    groups:
+      react-native:
+        patterns:
+          [
+            "react",
+            "react-dom",
+            "react-native",
+            "@react-native/*",
+            "expo",
+            "expo-*",
+            "@expo/*",
+            "react-native-*",
+          ]
+      docs:
+        patterns: ["next", "fumadocs-*", "@next/*"]
+      dev-tooling:
+        update-types: [minor, patch]
+    ignore:
+      # A React Native or Expo major is a migration: bump it by hand alongside the example app.
+      - dependency-name: "react-native"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "expo"
+        update-types: ["version-update:semver-major"]
+      # The benchmark compares against the competing libraries' published versions on purpose.
+      - dependency-name: "react-native-markdown-display"
+      - dependency-name: "react-native-marked"
+      - dependency-name: "react-native-markdown-renderer"
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    cooldown:
+      default-days: 3
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ["*"]
