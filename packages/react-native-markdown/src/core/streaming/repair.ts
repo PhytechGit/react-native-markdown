@@ -11,24 +11,25 @@ import {
   ESCAPE_CHAR,
   FENCE_LINE_PATTERN,
   FOOTNOTE_LABEL_PREFIX,
-  INCOMPLETE_LINK_TEXT_PATTERN,
-  INCOMPLETE_LINK_URL_PATTERN,
+  IMAGE_MARKER,
   LINE_ENDING_PATTERN,
   LINE_START_ANCHOR,
   LINK_DESTINATION_CLOSER,
   LINK_DESTINATION_OPENER,
+  LINK_TEXT_CLOSER,
+  LINK_TEXT_OPENER,
   LIST_BULLET_CHAR,
   MATH_START_CHARS,
   PENDING_FENCE_LINE_PATTERN,
   PENDING_LIST_NUMBER_PATTERN,
   RAW_LINE_PATTERNS,
   STICKY_FLAG,
+  TABLE_CELL_SEPARATOR,
   TABLE_EDGE_PIPES_PATTERN,
   TABLE_ROW_PATTERN,
-  TABLE_SEPARATOR_PATTERN,
+  TABLE_SEPARATOR_CELL_PATTERN,
   TAG_CLOSER,
   TAG_OPEN_PATTERN,
-  TRAILING_WHITESPACE_PATTERN,
   UNDERSCORE,
   URL_BOUNDARY_PATTERN,
   URL_TRAILING_PUNCTUATION_PATTERN,
@@ -90,8 +91,13 @@ const getLastBlockStart = (source: string): number => {
   return start;
 };
 
-const countCells = (row: string) =>
-  row.trim().replace(TABLE_EDGE_PIPES_PATTERN, '').split('|').length;
+const splitCells = (row: string) =>
+  row.trim().replace(TABLE_EDGE_PIPES_PATTERN, '').split(TABLE_CELL_SEPARATOR);
+
+const countCells = (row: string) => splitCells(row).length;
+
+const isTableSeparator = (row: string) =>
+  splitCells(row).every((cell) => TABLE_SEPARATOR_CELL_PATTERN.test(cell.trim()));
 
 export const hideIncompleteTable = (block: string): string => {
   const lines = block.split('\n');
@@ -106,7 +112,7 @@ export const hideIncompleteTable = (block: string): string => {
   const separator = lines[tableStart + 1];
   const isComplete =
     separator !== undefined &&
-    TABLE_SEPARATOR_PATTERN.test(separator) &&
+    isTableSeparator(separator) &&
     countCells(separator) >= countCells(header);
   return isComplete ? block : lines.slice(0, tableStart).join('\n');
 };
@@ -118,12 +124,45 @@ export const hidePendingListNumber = (block: string): string => {
     : block;
 };
 
+const replaceIncompleteLink = (line: string, bracket: number, textEnd: number): string => {
+  const isImage = line[bracket - 1] === IMAGE_MARKER;
+  const text = line.slice(bracket + 1, textEnd);
+  const kept = isImage || text.startsWith(FOOTNOTE_LABEL_PREFIX) ? '' : text;
+  return line.slice(0, isImage ? bracket - 1 : bracket) + kept;
+};
+
+const trimIncompleteLinkDestination = (line: string): string => {
+  const lastCloser = line.lastIndexOf(LINK_DESTINATION_CLOSER);
+  let bracket = -1;
+  for (let index = 0; index < line.length; index += 1) {
+    if (line[index] === LINK_TEXT_CLOSER) {
+      const opensDestination = line.startsWith(LINK_DESTINATION_OPENER, index);
+      if (
+        bracket !== -1 &&
+        opensDestination &&
+        index + LINK_DESTINATION_OPENER.length > lastCloser
+      ) {
+        return replaceIncompleteLink(line, bracket, index);
+      }
+      bracket = -1;
+    } else if (line[index] === LINK_TEXT_OPENER && bracket === -1) {
+      bracket = index;
+    }
+  }
+  return line;
+};
+
+const trimIncompleteLinkText = (line: string): string => {
+  const bracket = line.indexOf(LINK_TEXT_OPENER, line.lastIndexOf(LINK_TEXT_CLOSER) + 1);
+  return bracket === -1 ? line : replaceIncompleteLink(line, bracket, line.length);
+};
+
 export const trimIncompleteLink = (block: string): string => {
-  const replaceLink = (_match: string, bang: string, text: string) =>
-    bang || text.startsWith(FOOTNOTE_LABEL_PREFIX) ? '' : text;
-  return block
-    .replace(INCOMPLETE_LINK_URL_PATTERN, replaceLink)
-    .replace(INCOMPLETE_LINK_TEXT_PATTERN, replaceLink);
+  const lastLineStart = block.lastIndexOf('\n') + 1;
+  const lastLine = trimIncompleteLinkText(
+    trimIncompleteLinkDestination(block.slice(lastLineStart)),
+  );
+  return block.slice(0, lastLineStart) + lastLine;
 };
 
 const isIndent = (char: string | undefined) => char === ' ' || char === '\t';
@@ -275,7 +314,7 @@ const scanMarkers = (block: string): MarkerScan => {
 export const closeInlineMarkers = (block: string): string => {
   const { openMarkers, danglingIndex, unclosedCode } = scanMarkers(block);
   const text = danglingIndex === null ? block : block.slice(0, danglingIndex);
-  const trailingWhitespace = TRAILING_WHITESPACE_PATTERN.exec(text)?.[0] ?? '';
+  const trailingWhitespace = text.slice(text.trimEnd().length);
   const closers = (unclosedCode ?? '') + [...openMarkers].reverse().join('');
   return closers ? text.trimEnd() + closers + trailingWhitespace : text;
 };

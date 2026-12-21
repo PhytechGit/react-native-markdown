@@ -10,17 +10,19 @@ export const LINE_ENDING_PATTERN = /\r\n?/g;
 
 export const TABLE_ROW_PATTERN = /^\s*\|/;
 
-export const TABLE_SEPARATOR_PATTERN = /^\s*\|?(?:\s*:?-+:?\s*\|)*\s*:?-+:?\s*\|?\s*$/;
+export const TABLE_SEPARATOR_CELL_PATTERN = /^:?-+:?$/;
 
-export const INCOMPLETE_LINK_URL_PATTERN = /(!?)\[([^\]\n]*)\]\([^)\n]*$/;
+export const TABLE_CELL_SEPARATOR = '|';
 
-export const INCOMPLETE_LINK_TEXT_PATTERN = /(!?)\[([^\]\n]*)$/;
+export const LINK_TEXT_OPENER = '[';
+
+export const LINK_TEXT_CLOSER = ']';
+
+export const IMAGE_MARKER = '!';
 
 export const FOOTNOTE_LABEL_PREFIX = '^';
 
 export const TABLE_EDGE_PIPES_PATTERN = /^\||\|$/g;
-
-export const TRAILING_WHITESPACE_PATTERN = /\s*$/;
 
 export const WHITESPACE_CHAR_PATTERN = /\s/;
 

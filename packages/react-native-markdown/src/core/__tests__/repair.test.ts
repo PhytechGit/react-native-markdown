@@ -112,6 +112,23 @@ describe('repairMarkdown', () => {
     expect(repairMarkdown('1. one\n\n2.')).toBe('1. one\n\n2.');
   });
 
+  it.each([
+    ['many link openers', '[]('.repeat(100_000)],
+    ['many brackets', '['.repeat(300_000)],
+    ['a long table separator', `| a |\n|-${' '.repeat(300_000)}x`],
+    ['long trailing whitespace', `**a${' '.repeat(300_000)}x`],
+  ])('stays linear on %s', (_name, block) => {
+    const start = performance.now();
+    repairMarkdown(block);
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+
+  it('trims incomplete links on a line with several brackets', () => {
+    expect(repairMarkdown('[a] and [b](https://x')).toBe('[a] and b');
+    expect(repairMarkdown('see [x [y](https://z')).toBe('see x y');
+    expect(repairMarkdown('note [^1')).toBe('note ');
+  });
+
   it('stays fast on a long last block', () => {
     const block = 'word *em* $5 <b and https://x.com/a_b '.repeat(5000);
     const start = performance.now();
