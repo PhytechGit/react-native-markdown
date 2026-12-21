@@ -29,9 +29,13 @@ updates:
       dev-tooling:
         update-types: [minor, patch]
     ignore:
-      # A React Native or Expo major is a migration: bump it by hand alongside the example app.
+      # The Expo SDK pins these exact versions, and a React Native 0.x minor is a breaking release.
+      # Bump them by hand with `npx expo install --fix` when upgrading the SDK.
+      - dependency-name: "react"
+      - dependency-name: "react-dom"
       - dependency-name: "react-native"
-        update-types: ["version-update:semver-major"]
+      - dependency-name: "@react-native/*"
+      - dependency-name: "react-native-web"
       - dependency-name: "expo"
         update-types: ["version-update:semver-major"]
       # The benchmark compares against the competing libraries' published versions on purpose.
