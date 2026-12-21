@@ -51,7 +51,7 @@ const findClosingBrace = (text: string, openIndex: number): number => {
 };
 
 const escapeCell = (value: string | undefined) =>
-  (value ?? '').replace(/\|/g, '\\|').replace(/\n+/g, ' ');
+  (value ?? '').replace(/[\\|]/g, '\\$&').replace(/\n+/g, ' ');
 
 const toCode = (value: string | undefined) => (value ? `\`${escapeCell(value)}\`` : '');
 
