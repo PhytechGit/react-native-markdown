@@ -18,3 +18,6 @@ coverage/
 CLAUDE.md
 CLAUDE.local.md
 .idea/
+
+# Copied from the root README by the package prepack script
+packages/react-native-markdown/README.md
