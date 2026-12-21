@@ -2,6 +2,12 @@
 
 All notable changes to this package are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.1.2] - 2026-12-21
+
+### Security
+
+- Streaming repair and LaTeX conversion now run in linear time. Before, a long crafted line, such as many `[` or `](` in a row, or a long run of spaces, could block the JS thread for seconds.
+
 ## [0.1.1] - 2026-12-21
 
 ### Fixed
