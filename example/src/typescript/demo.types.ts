@@ -42,7 +42,7 @@ export interface CalloutProps {
   title: string | null;
 }
 
-export type ReelPlatform = 'web' | 'native';
+export type ReelPlatform = 'web' | 'ios' | 'android';
 
 export interface ReelStep {
   atMs: number;
