@@ -1,12 +1,21 @@
 import { Markdown, type MarkdownTheme } from '@phytech/react-native-markdown';
 import { StatusBar } from 'expo-status-bar';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useRef } from 'react';
+import {
+  Pressable,
+  ScrollView,
+  type ScrollViewInstance,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { PlaygroundHeader } from '~/components/header/PlaygroundHeader';
 import { MARKDOWN_COMPONENTS } from '~/components/markdownComponents';
 import { CONTENT_MAX_WIDTH, LABELS } from '~/constants/demos.constants';
 import { usePlayground } from '~/hooks/usePlayground';
+import { useReel } from '~/hooks/useReel';
 import { useThemedStyles } from '~/hooks/useThemedStyles';
 
 const createStyles = ({ colors, spacing, radii, typography }: MarkdownTheme) =>
@@ -49,13 +58,24 @@ export const PlaygroundScreen = () => {
   const { theme } = playground;
   const styles = useThemedStyles(createStyles, theme);
   const insets = useSafeAreaInsets();
+  const scrollRef = useRef<ScrollViewInstance>(null);
+  useReel(playground);
   const hasToolbar = playground.isStreamingDemo || Boolean(playground.lastAction);
 
   return (
     <View style={[styles.screen, { paddingTop: insets.top }]}>
       <StatusBar style={theme.colorScheme === 'dark' ? 'light' : 'dark'} />
       <PlaygroundHeader playground={playground} />
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom }]}>
+      <ScrollView
+        key={playground.demoId}
+        ref={scrollRef}
+        contentContainerStyle={[styles.content, { paddingBottom: insets.bottom }]}
+        onContentSizeChange={() => {
+          if (playground.isStreaming) {
+            scrollRef.current?.scrollToEnd({ animated: false });
+          }
+        }}
+      >
         {hasToolbar ? (
           <View style={styles.toolbar}>
             <Text style={styles.action}>{playground.lastAction ?? ''}</Text>

@@ -41,3 +41,11 @@ export interface CalloutProps {
   tone: CalloutTone;
   title: string | null;
 }
+
+export type ReelPlatform = 'web' | 'native';
+
+export interface ReelStep {
+  atMs: number;
+  demoId: DemoId;
+  schemes: Record<ReelPlatform, ColorSchemePreference>;
+}
