@@ -5,7 +5,7 @@
 **Markdown for React Native that keeps up with AI chat, in pure JS with zero native code.** Streaming with repair of partial Markdown, right-to-left text, tables, syntax highlighting, math, footnotes, alerts and your own components inside Markdown. It runs in Expo Go, on the old and new architectures, and on the web.
 
 <p align="center">
-  <img alt="The same streaming AI answer rendered on the web and on an iPhone side by side: a table, a bar chart component and a callout stream in, a Hebrew right-to-left document, then light and dark themes" src="https://raw.githubusercontent.com/PhytechGit/react-native-markdown/main/.github/assets/demo.gif" width="900">
+  <img alt="The same streaming AI answer rendered on the web, an iPhone and an Android phone side by side: a table, a bar chart component and a callout stream in, a Hebrew right-to-left document, in light and dark themes" src="https://raw.githubusercontent.com/PhytechGit/react-native-markdown/main/.github/assets/demo.gif" width="900">
 </p>
 
 <p align="center">
