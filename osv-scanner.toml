@@ -1,0 +1,42 @@
+# Advisories read by OpenSSF Scorecard's Vulnerabilities check that are left on purpose. All of them are in
+# `bench/`, a private package that is never published: it measures the competing libraries exactly as they ship.
+
+[[IgnoredVulns]]
+id = "GHSA-6vfc-qv3f-vr6c"
+reason = "markdown-it 10, through react-native-markdown-display in the benchmark."
+
+[[IgnoredVulns]]
+id = "GHSA-6v5v-wf23-fmfq"
+reason = "markdown-it 10, through react-native-markdown-display in the benchmark."
+
+[[IgnoredVulns]]
+id = "GHSA-r7fv-28h4-cvq7"
+reason = "markdown-it 10, through react-native-markdown-display in the benchmark."
+
+[[IgnoredVulns]]
+id = "GHSA-vfgh-jcmw-g37q"
+reason = "markdown-it 10, through react-native-markdown-display in the benchmark."
+
+[[IgnoredVulns]]
+id = "GHSA-253c-mchw-3w2r"
+reason = "markdown-it 10, through react-native-markdown-display in the benchmark."
+
+[[IgnoredVulns]]
+id = "GHSA-22p9-wv53-3rq4"
+reason = "linkify-it, through markdown-it in the benchmark."
+
+[[IgnoredVulns]]
+id = "GHSA-v245-v573-v5vm"
+reason = "linkify-it, through markdown-it in the benchmark."
+
+[[IgnoredVulns]]
+id = "GHSA-4x64-245j-54h4"
+reason = "css-what, through react-native-svg in the benchmark; it only parses the benchmark's own selectors."
+
+[[IgnoredVulns]]
+id = "GHSA-2xp8-p559-r942"
+reason = "css-what, through react-native-svg in the benchmark; it only parses the benchmark's own selectors."
+
+[[IgnoredVulns]]
+id = "GHSA-9j36-46c5-8qff"
+reason = "css-what, through react-native-svg in the benchmark; it only parses the benchmark's own selectors."
