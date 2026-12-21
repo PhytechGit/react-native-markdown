@@ -16,7 +16,7 @@
     "@types/node": "^26.6.11",
     "@types/react": "~19.3.0",
     "jest": "^30.5.2",
-    "markdown-it": "^14.3.3",
+    "markdown-it": "^15.1.0",
     "marked": "^18.4.0",
     "react": "19.3.0",
     "react-native": "0.88.1",
