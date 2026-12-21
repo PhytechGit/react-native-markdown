@@ -70,6 +70,7 @@
     "@types/jest": "^30.0.0",
     "@types/react": "~19.3.0",
     "babel-plugin-module-resolver": "^5.0.3",
+    "fast-check": "^5.0.1",
     "jest": "^30.5.2",
     "react": "19.3.0",
     "react-native": "0.88.1",
