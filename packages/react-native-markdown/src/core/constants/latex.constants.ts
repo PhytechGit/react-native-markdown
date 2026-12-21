@@ -296,9 +296,9 @@ export const COMMAND_NAME_PATTERN = /[A-Za-z]/;
 
 export const MULTIPLE_SPACES_PATTERN = / {2,}/g;
 
-export const OPENING_BRACKET_SPACE_PATTERN = /([([{⟨]) +/g;
+export const OPENING_BRACKET_SPACE_PATTERN = /([([{⟨]) /g;
 
-export const CLOSING_BRACKET_SPACE_PATTERN = / +([)\]}⟩])/g;
+export const CLOSING_BRACKET_SPACE_PATTERN = / ([)\]}⟩])/g;
 
 export const ALIGNMENT_CHAR = '&';
 
