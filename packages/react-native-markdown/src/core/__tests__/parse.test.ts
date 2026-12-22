@@ -181,6 +181,33 @@ describe('block direction', () => {
   it('detects table direction from header or body cells', () => {
     expect(parseMarkdown('| 1 | 2 |\n|---|---|\n| שלום | x |').blocks[0]?.direction).toBe('rtl');
   });
+
+  it('keeps a Hebrew table RTL when its first header is English', () => {
+    const table = '| Plot | המלצה | כמות |\n|---|---|---|\n| A1 | להגדיל השקיה | 6 מ״מ |';
+    expect(parseMarkdown(table).blocks[0]?.direction).toBe('rtl');
+  });
+
+  it('takes table direction from the header when the body is mostly Latin', () => {
+    const table = '| חלקה | כמות |\n|---|---|\n| D26 North | 44.3 mm |\n| E42 South | 57 mm |';
+    expect(parseMarkdown(table).blocks[0]?.direction).toBe('rtl');
+  });
+
+  it('keeps Hebrew list items RTL when they open with an English plot link', () => {
+    const list = parseMarkdown(
+      '- [**Block 7**](https://x.com/7) — 3 ימי עקה בשבוע האחרון.\n- [**P3**](https://x.com/3) — להגדיל השקיה',
+    ).blocks[0];
+    expect(list?.direction).toBe('rtl');
+    expect(list?.type === 'list' && list.items.map((item) => item.direction)).toEqual([
+      'rtl',
+      'rtl',
+    ]);
+  });
+
+  it('keeps a Hebrew reason RTL when it lists English plot names', () => {
+    const item =
+      '- **עקת צמח ועקה מעל ה-ET של הגידול**: D26, E42, F50, G62, H70, I90, J102 ו-M130.';
+    expect(parseMarkdown(item).blocks[0]?.direction).toBe('rtl');
+  });
 });
 
 describe('paragraph interruption by extensions', () => {

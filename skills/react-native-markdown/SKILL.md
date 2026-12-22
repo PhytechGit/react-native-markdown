@@ -128,7 +128,7 @@ The token groups are `colors`, `typography`, `spacing`, `radii`, `layout` and `c
 
 ## RTL
 
-Direction is detected per block from the first strong character. Hebrew and Arabic paragraphs align right, and English paragraphs in the same document stay left. Code and math are always LTR. Bullets, quote bars, checkboxes and table columns mirror correctly on iOS, Android and the web. You don't need `I18nManager` changes.
+Direction is detected per block from most of its words, so a Hebrew line that opens with an English name stays RTL. Hebrew and Arabic paragraphs align right, and English paragraphs in the same document stay left. Code and math are always LTR. Bullets, quote bars, checkboxes and table columns mirror correctly on iOS, Android and the web. You don't need `I18nManager` changes.
 
 ## Pitfalls
 

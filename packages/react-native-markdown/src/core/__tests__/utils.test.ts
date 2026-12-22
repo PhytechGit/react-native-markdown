@@ -6,10 +6,28 @@ import { createSlugger, toSlug } from '@/core/utils/slug.utils';
 import { isSafeUrl } from '@/core/utils/url.utils';
 
 describe('detectDirection', () => {
-  it('uses the first strong character', () => {
+  it('lets the first word decide when the words are evenly mixed', () => {
     expect(detectDirection('שלום world')).toBe('rtl');
     expect(detectDirection('Hello עולם')).toBe('ltr');
     expect(detectDirection('123 - مرحبا')).toBe('rtl');
+  });
+
+  it('keeps a Hebrew sentence RTL when it opens with an English name', () => {
+    expect(detectDirection('Block 7 — אין חיישן גידול בבלוק הזה')).toBe('rtl');
+    expect(detectDirection('Daisy ממליצה להגדיל את ההשקיה')).toBe('rtl');
+  });
+
+  it('keeps an English sentence LTR when it quotes a Hebrew word', () => {
+    expect(detectDirection('שלום means peace in Hebrew')).toBe('ltr');
+  });
+
+  it('counts words rather than letters', () => {
+    expect(detectDirection('עקה ב-ET של הגידול')).toBe('rtl');
+    expect(detectDirection('אין Recommendation')).toBe('rtl');
+  });
+
+  it('counts a word with any RTL letter as RTL', () => {
+    expect(detectDirection('ב-Block ו-Field Area North')).toBe('rtl');
   });
 
   it('returns null without strong characters', () => {

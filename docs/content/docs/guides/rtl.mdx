@@ -32,7 +32,7 @@ This paragraph starts in English, so it stays left-to-right.
 
 With the default `direction="auto"`:
 
-1. **Detect the block.** Each block takes the direction of its **first strong character**, the first letter that has a direction. Hebrew and Arabic letters are right-to-left, and Latin letters are left-to-right. Digits, punctuation and emoji don't count.
+1. **Detect the block.** Each block counts its **words**. A word with a Hebrew or Arabic letter is right-to-left, and a word with only Latin (or other left-to-right) letters is left-to-right. Words with no letters, such as numbers, punctuation and emoji, don't count. The block is right-to-left when more than 60% of its words are, and left-to-right when fewer than 40% are. In between, its first word decides. So `Block 7 — אין חיישן בבלוק` is right-to-left, and `שלום means peace` is left-to-right. A table decides from its header row, and uses its body only when the header has no letters.
 2. **Inherit.** A block with no strong characters, such as a row of numbers, inherits the direction of the block around it.
 3. **Fall back.** The document's direction is the direction of its first block that has one. When the document has none, the fallback is `I18nManager.isRTL`.
 
