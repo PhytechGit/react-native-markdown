@@ -6,7 +6,9 @@ icon: ScrollText
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). The source of truth is [`CHANGELOG.md`](https://github.com/PhytechGit/react-native-markdown/blob/main/packages/react-native-markdown/CHANGELOG.md) in the repository.
 
-## Unreleased
+## 0.1.3 (2026-12-22)
+
+With `direction="auto"`, a block's direction now comes from most of its words, not from its first letter. A Hebrew or Arabic line that opens with an English name, a link or an English table header now stays right-to-left. A table decides from its header row.
 
 While streaming, a paragraph no longer splits in two when its next line briefly looks like the start of a directive (`:::`). A block now settles only once a blank line follows it.
 
