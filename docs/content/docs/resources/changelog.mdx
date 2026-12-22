@@ -6,6 +6,10 @@ icon: ScrollText
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/). The source of truth is [`CHANGELOG.md`](https://github.com/PhytechGit/react-native-markdown/blob/main/packages/react-native-markdown/CHANGELOG.md) in the repository.
 
+## Unreleased
+
+In a right-to-left table, every unaligned cell now starts on the table's side, so a column of numbers or Latin names lines up under its Hebrew header. Each cell's text takes its own direction, so `52.4 / 39.7` keeps its order.
+
 ## 0.1.3 (2026-12-22)
 
 With `direction="auto"`, a block's direction now comes from most of its words, not from its first letter. A Hebrew or Arabic line that opens with an English name, a link or an English table header now stays right-to-left. A table decides from its header row.

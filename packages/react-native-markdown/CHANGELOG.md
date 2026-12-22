@@ -2,6 +2,12 @@
 
 All notable changes to this package are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- In a right-to-left table, cells with numbers or Latin text, such as `A8` or `52.4 / 39.7`, started on the left while the Hebrew header started on the right. Every unaligned cell now starts on the table's side, and each cell's text takes its own direction, so numbers keep their written order. Table cells now carry a `direction` in the AST.
+
 ## [0.1.3] - 2026-12-22
 
 ### Changed

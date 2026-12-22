@@ -57,6 +57,7 @@ type TableAlign = 'left' | 'center' | 'right' | null;
 interface TableCell {
   children: InlineNode[];
   plainText: string;
+  direction: Direction | null; // from most of its words; null if no word has a letter
 }
 ```
 

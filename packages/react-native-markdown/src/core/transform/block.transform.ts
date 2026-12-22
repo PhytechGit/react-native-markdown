@@ -24,7 +24,7 @@ import type {
   TransformContext,
 } from '@/core/typescript/tokens.types';
 import { extractAlert } from '@/core/utils/alert.utils';
-import { detectBlockDirection } from '@/core/utils/direction.utils';
+import { detectBlockDirection, detectDirection } from '@/core/utils/direction.utils';
 import { decodeHtmlEntities } from '@/core/utils/entities.utils';
 import { isFenceClosed, parseFenceInfo } from '@/core/utils/fence.utils';
 import { getInlinePlainText } from '@/core/utils/text.utils';
@@ -47,7 +47,8 @@ const finalize = (draft: BlockDraft, key: string): BlockNode => {
 
 const toTableCell = (cell: Tokens.TableCell, context: TransformContext): TableCell => {
   const children = transformInline(cell.tokens, context.softBreak);
-  return { children, plainText: getInlinePlainText(children) };
+  const plainText = getInlinePlainText(children);
+  return { children, plainText, direction: detectDirection(plainText) };
 };
 
 const toListItem = (

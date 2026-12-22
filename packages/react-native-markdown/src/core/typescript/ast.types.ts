@@ -118,6 +118,7 @@ export interface CodeNode extends BlockBase {
 export interface TableCell {
   children: InlineNode[];
   plainText: string;
+  direction: Direction | null;
 }
 
 export interface TableNode extends BlockBase {

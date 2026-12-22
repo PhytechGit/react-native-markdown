@@ -16,7 +16,13 @@ export const Table = ({ node, direction }: DirectionalBlockProps<TableNode>) => 
     <View onLayout={onLayout} style={LAYOUT_DIRECTION_STYLES[direction]}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false}>
         <View style={styles.table}>
-          <TableRow cells={node.header} align={node.align} widths={widths} isHeader />
+          <TableRow
+            cells={node.header}
+            align={node.align}
+            widths={widths}
+            direction={direction}
+            isHeader
+          />
           {node.rows.map((row, index) => (
             <TableRow
               // biome-ignore lint/suspicious/noArrayIndexKey: table rows are identified only by position
@@ -24,6 +30,7 @@ export const Table = ({ node, direction }: DirectionalBlockProps<TableNode>) => 
               cells={row}
               align={node.align}
               widths={widths}
+              direction={direction}
               isStriped={index % 2 === 1}
             />
           ))}

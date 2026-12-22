@@ -18,6 +18,10 @@ export const TABLE_ALIGN_STYLES = StyleSheet.create({
   right: { textAlign: 'right' },
 });
 
+export const TABLE_CELL_START_STYLES = StyleSheet.create({
+  start: { alignItems: 'flex-start' },
+});
+
 export const getTableAlignStyle = (align: TableAlign) =>
   align ? TABLE_ALIGN_STYLES[align] : undefined;
 

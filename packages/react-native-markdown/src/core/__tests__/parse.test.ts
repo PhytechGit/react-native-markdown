@@ -187,6 +187,18 @@ describe('block direction', () => {
     expect(parseMarkdown(table).blocks[0]?.direction).toBe('rtl');
   });
 
+  it('records the direction of each table cell, null when it has no letters', () => {
+    const table = parseMarkdown('| בלוק | שבועי |\n|---|---|\n| A8 | 52.4 / 39.7 |').blocks[0];
+    expect(table?.type === 'table' && table.header.map((cell) => cell.direction)).toEqual([
+      'rtl',
+      'rtl',
+    ]);
+    expect(table?.type === 'table' && table.rows[0]?.map((cell) => cell.direction)).toEqual([
+      'ltr',
+      null,
+    ]);
+  });
+
   it('takes table direction from the header when the body is mostly Latin', () => {
     const table = '| חלקה | כמות |\n|---|---|\n| D26 North | 44.3 mm |\n| E42 South | 57 mm |';
     expect(parseMarkdown(table).blocks[0]?.direction).toBe('rtl');

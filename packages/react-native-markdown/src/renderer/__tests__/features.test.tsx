@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Linking, Text } from 'react-native';
+import { Linking, StyleSheet, Text } from 'react-native';
 
 import { parseMarkdown } from '@/core';
 import { Markdown } from '@/renderer/Markdown';
@@ -149,5 +149,40 @@ describe('image allowlist', () => {
       </Markdown>,
     );
     expect(screen.getByText('Field map')).toBeOnTheScreen();
+  });
+});
+
+describe('tables', () => {
+  const RTL_TABLE = '| בלוק | שבועי |\n|---|---|\n| A8 | 52.4 / 39.7 |\n| B20 | להגדיל |';
+
+  const getCellStyles = (text: string) => {
+    const cellText = screen.getByText(text);
+    return {
+      cell: StyleSheet.flatten(cellText.parent?.props.style),
+      text: StyleSheet.flatten(cellText.props.style),
+    };
+  };
+
+  it('starts every cell of an RTL table on the right', async () => {
+    await render(<Markdown>{RTL_TABLE}</Markdown>);
+    for (const text of ['בלוק', 'A8', '52.4 / 39.7', 'להגדיל']) {
+      expect(getCellStyles(text).cell).toMatchObject({
+        direction: 'rtl',
+        alignItems: 'flex-start',
+      });
+    }
+  });
+
+  it('lays out each cell text in its own direction, numbers left to right', async () => {
+    await render(<Markdown>{RTL_TABLE}</Markdown>);
+    expect(getCellStyles('להגדיל').text).toMatchObject({ writingDirection: 'rtl' });
+    expect(getCellStyles('A8').text).toMatchObject({ writingDirection: 'ltr' });
+    expect(getCellStyles('52.4 / 39.7').text).toMatchObject({ writingDirection: 'ltr' });
+  });
+
+  it('lets a column alignment override the start position', async () => {
+    await render(<Markdown>{'| a |\n|:-:|\n| b |'}</Markdown>);
+    expect(getCellStyles('b').cell.alignItems).toBeUndefined();
+    expect(getCellStyles('b').text).toMatchObject({ textAlign: 'center' });
   });
 });
