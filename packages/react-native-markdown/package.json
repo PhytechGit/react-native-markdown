@@ -57,7 +57,7 @@
     "bench": "jest --config jest.bench.config.js --silent=false"
   },
   "dependencies": {
-    "marked": "^18.4.0"
+    "marked": "^18.4.2"
   },
   "peerDependencies": {
     "react": ">=18.0.0",
@@ -75,7 +75,7 @@
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-builder-bob": "^0.44.1",
-    "test-renderer": "^1.0.0",
+    "test-renderer": "^1.3.3",
     "tsc-alias": "^1.9.12"
   },
   "react-native-builder-bob": {

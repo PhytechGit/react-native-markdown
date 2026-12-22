@@ -13,17 +13,17 @@
     "@react-native/jest-preset": "0.88.1",
     "@types/jest": "^30.0.0",
     "@types/markdown-it": "^14.2.0",
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/react": "~19.3.0",
     "jest": "^30.5.2",
     "markdown-it": "^14.3.3",
-    "marked": "^18.4.0",
+    "marked": "^18.4.2",
     "react": "19.3.0",
     "react-native": "0.88.1",
     "react-native-markdown-display": "7.0.2",
     "react-native-markdown-renderer": "4.1.1",
     "react-native-marked": "8.3.4",
     "react-native-svg": "^15.16.2",
-    "test-renderer": "^1.3.1"
+    "test-renderer": "^1.3.3"
   }
 }
