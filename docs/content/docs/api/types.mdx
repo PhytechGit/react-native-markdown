@@ -30,7 +30,7 @@ Every block shares these fields:
 interface BlockBase {
   key: string; // stable position key, such as "0" or a nested path
   raw: string; // the Markdown source of this block
-  direction: Direction | null; // from the first strong character; null if there is none
+  direction: Direction | null; // from most of its words; null if no word has a letter
 }
 ```
 

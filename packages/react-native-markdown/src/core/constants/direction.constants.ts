@@ -6,6 +6,14 @@ export const RTL_CHAR_RANGES: ReadonlyArray<readonly [number, number]> = [
   [0x1e800, 0x1efff],
 ];
 
+// Share of words with RTL letters below which text is LTR, and above which it is RTL.
+// Between the two, the first word decides. Counting words, not letters, keeps short
+// unvoweled Hebrew words from being outweighed, and the low bound keeps a Hebrew
+// sentence RTL when it lists English names, as in "ב-Block 7 וב-Block 9".
+export const RTL_WORD_SHARE_LTR_BELOW = 0.4;
+
+export const RTL_WORD_SHARE_RTL_ABOVE = 0.6;
+
 export const LTR_CHAR_RANGES: ReadonlyArray<readonly [number, number]> = [
   [0x0041, 0x005a],
   [0x0061, 0x007a],

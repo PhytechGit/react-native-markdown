@@ -216,7 +216,7 @@ function getBlockPlainText(node: BlockNode): string;
 function toSlug(text: string): string;
 ```
 
-- **`detectDirection`** returns the direction of the first strong character, or `null` when there is none. `detectDirection('שלום world')` is `'rtl'`, `detectDirection('Hello עולם')` is `'ltr'`, and `detectDirection('123 - مرحبا')` is `'rtl'`.
+- **`detectDirection`** returns the direction of most of the words, or `null` when no word has a letter. More than 60% right-to-left words gives `'rtl'`, fewer than 40% gives `'ltr'`, and in between the first word decides. `detectDirection('Block 7 — אין חיישן')` is `'rtl'`, `detectDirection('שלום means peace')` is `'ltr'`, and `detectDirection('Hello עולם')` is `'ltr'`.
 - **`getInlinePlainText`** and **`getBlockPlainText`** flatten nodes to plain text. They are useful for search, copy and accessibility labels.
 - **`toSlug`** builds the slug used for heading anchors. `toSlug('Hello, World!')` is `'hello-world'`, and `toSlug('כותרת ראשית')` is `'כותרת-ראשית'`. Repeated headings in one document get `-1`, `-2` and so on.
 

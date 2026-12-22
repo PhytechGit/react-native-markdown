@@ -4,6 +4,10 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- With `direction="auto"`, a block's direction now comes from most of its words, not from its first letter. A Hebrew or Arabic line that opens with an English name, a link or an English table header now stays right-to-left. A block is right-to-left when more than 60% of its words are, left-to-right when fewer than 40% are, and its first word decides in between. A table decides from its header row. `detectDirection` follows the same rule.
+
 ### Fixed
 
 - While streaming, a paragraph no longer splits in two when its next line briefly looks like the start of a directive (`:::`). A block now settles only once a blank line follows it.
