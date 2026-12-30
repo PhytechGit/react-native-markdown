@@ -13,7 +13,7 @@
     "@phytech/react-native-markdown": "workspace:*",
     "cn": "^0.5.2",
     "fumadocs-core": "16.19.8",
-    "fumadocs-mdx": "15.6.4",
+    "fumadocs-mdx": "16.1.5",
     "fumadocs-ui": "npm:@fumadocs/base-ui@16.19.8",
     "json5": "^2.2.3",
     "lucide-react": "^1.71.0",
