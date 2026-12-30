@@ -184,7 +184,7 @@ How props and errors are handled:
 
 ## Right-to-left
 
-AI answers often mix languages. With the default `direction="auto"`, **each block** takes the direction of most of its words, so a Hebrew paragraph, an English code sample and an Arabic quote all render correctly in one message. A Hebrew line that opens with an English name stays right-to-left.
+AI answers often mix languages. With the default `direction="auto"`, **each block** takes the direction of most of its words, so a Hebrew paragraph, an English code sample and an Arabic quote all render correctly in one message. A Hebrew line that opens with an English name stays right-to-left. Link text counts only when a block has no other words, so a Hebrew line that lists many English links stays right-to-left too.
 
 ```md
 # תמיכה מלאה בעברית

@@ -199,6 +199,33 @@ describe('block direction', () => {
     ]);
   });
 
+  it('keeps every Hebrew list item RTL however many English links it lists', () => {
+    const links = (count: number) =>
+      Array.from({ length: count }, (_, index) => `[Blk ${index}B](https://a.co/${index})`).join(
+        ', ',
+      );
+    const markdown = [
+      `- **דולגו כי הם פרויקטים של השקיה בלבד:** ${links(10)} ועוד.`,
+      `- **דולגו בגלל חוסר בנתוני חיישן השקיה:** ${links(4)}.`,
+      `- **עדיין לא נותחו:** **${links(9)}** ועוד.`,
+    ].join('\n');
+    const list = parseMarkdown(markdown).blocks[0];
+    const items = list?.type === 'list' ? list.items : [];
+    expect(list?.direction).toBe('rtl');
+    expect(items.map((item) => item.direction)).toEqual(['rtl', 'rtl', 'rtl']);
+    expect(items.map((item) => item.children[0]?.direction)).toEqual(['rtl', 'rtl', 'rtl']);
+  });
+
+  it('keeps an English line LTR when it lists Hebrew links', () => {
+    const markdown = 'Skipped: [חלקה צפונית](https://a.co/1), [חלקה דרומית](https://a.co/2)';
+    expect(parseMarkdown(markdown).blocks[0]?.direction).toBe('ltr');
+  });
+
+  it('takes the direction from the links when a block has no other words', () => {
+    expect(parseMarkdown('- [חלקה 7](https://a.co)').blocks[0]?.direction).toBe('rtl');
+    expect(parseMarkdown('- [Block 7](https://a.co)').blocks[0]?.direction).toBe('ltr');
+  });
+
   it('takes table direction from the header when the body is mostly Latin', () => {
     const table = '| חלקה | כמות |\n|---|---|\n| D26 North | 44.3 mm |\n| E42 South | 57 mm |';
     expect(parseMarkdown(table).blocks[0]?.direction).toBe('rtl');

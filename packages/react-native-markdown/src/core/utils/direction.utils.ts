@@ -5,8 +5,8 @@ import {
   RTL_WORD_SHARE_RTL_ABOVE,
 } from '@/core/constants/direction.constants';
 import { WHITESPACE_PATTERN } from '@/core/constants/parser.constants';
-import type { BlockNode, Direction, TableCell } from '@/core/typescript/ast.types';
-import { getBlockPlainText } from '@/core/utils/text.utils';
+import type { BlockNode, Direction, InlineNode, TableCell } from '@/core/typescript/ast.types';
+import { getBlockPlainText, getInlinePlainText } from '@/core/utils/text.utils';
 
 const isInRanges = (codePoint: number, ranges: ReadonlyArray<readonly [number, number]>) =>
   ranges.some(([start, end]) => codePoint >= start && codePoint <= end);
@@ -58,6 +58,33 @@ export const detectDirection = (text: string): Direction | null => {
 const detectCellsDirection = (cells: readonly TableCell[]): Direction | null =>
   detectDirection(cells.map((cell) => cell.plainText).join(' '));
 
+const withoutLinks = (nodes: InlineNode[]): InlineNode[] =>
+  nodes
+    .filter((node) => node.type !== 'link')
+    .map((node) =>
+      'children' in node ? { ...node, children: withoutLinks(node.children) } : node,
+    );
+
+const getUnlinkedText = (node: BlockNode): string => {
+  switch (node.type) {
+    case 'heading':
+    case 'paragraph':
+      return getInlinePlainText(withoutLinks(node.children));
+    case 'blockquote':
+    case 'alert':
+    case 'footnoteDefinition':
+    case 'listItem':
+    case 'component':
+      return node.children.map(getUnlinkedText).join('\n');
+    case 'list':
+      return node.items.map(getUnlinkedText).join('\n');
+    default:
+      return getBlockPlainText(node);
+  }
+};
+
+// Link labels are often names in another language, so a Hebrew line that lists many
+// English links would otherwise read as LTR. They only decide when nothing else does.
 export const detectBlockDirection = (node: BlockNode): Direction | null => {
   switch (node.type) {
     case 'code':
@@ -68,6 +95,6 @@ export const detectBlockDirection = (node: BlockNode): Direction | null => {
     case 'table':
       return detectCellsDirection(node.header) ?? detectCellsDirection(node.rows.flat());
     default:
-      return detectDirection(getBlockPlainText(node));
+      return detectDirection(getUnlinkedText(node)) ?? detectDirection(getBlockPlainText(node));
   }
 };

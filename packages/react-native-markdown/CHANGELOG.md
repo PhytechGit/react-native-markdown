@@ -2,6 +2,12 @@
 
 All notable changes to this package are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- With `direction="auto"`, a Hebrew or Arabic line that lists many English links, such as a bullet with ten block names, was laid out left to right, next to right-to-left bullets in the same list. Link text no longer counts towards a block's direction, unless the block has no other words.
+
 ## [0.1.4] - 2026-12-22
 
 ### Fixed
