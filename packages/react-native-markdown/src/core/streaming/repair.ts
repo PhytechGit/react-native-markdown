@@ -36,6 +36,7 @@ import {
   WHITESPACE_CHAR_PATTERN,
   WORD_CHAR_PATTERN,
 } from '@/core/constants/streaming.constants';
+import { maskNameBackticks, unmaskBackticks } from '@/core/utils/nameBackticks.utils';
 
 interface FenceScan {
   openFence: string | null;
@@ -286,6 +287,10 @@ const scanMarkers = (block: string): MarkerScan => {
       }
       const fence = BACKTICK.repeat(runLength);
       const closing = block.indexOf(fence, index + runLength);
+      if (closing === -1 && isWordChar(block[index - 1])) {
+        index += runLength;
+        continue;
+      }
       if (closing === -1) {
         return { openMarkers, danglingIndex, unclosedCode: fence };
       }
@@ -341,8 +346,10 @@ export const repairMarkdown = (input: string): string => {
     return trimPendingFenceLine(source, openFence);
   }
   const blockStart = Math.max(getLastBlockStart(source), closedEnd);
+  const lastBlock = source.slice(blockStart);
+  const masked = maskNameBackticks(lastBlock);
   const block = closeInlineMarkers(
-    trimIncompleteLink(hideIncompleteTable(hidePendingListNumber(source.slice(blockStart)))),
+    trimIncompleteLink(hideIncompleteTable(hidePendingListNumber(masked))),
   );
-  return source.slice(0, blockStart) + block;
+  return source.slice(0, blockStart) + (masked === lastBlock ? block : unmaskBackticks(block));
 };

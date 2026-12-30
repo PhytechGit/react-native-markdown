@@ -88,4 +88,17 @@ export const INLINE_MATH_PATTERNS: readonly RegExp[] = [
   /^\\\(([\s\S]+?)\\\)/,
 ];
 
+export const STRIKETHROUGH_MARKER = '~~';
+
+// A one-line link or image label with no nested brackets.
+export const LINK_LABEL_PATTERN = /\[(?:\\.|[^[\]\\\n])*(?=\]\()/g;
+
+// An escaped character, a closed code span, or a backtick that nothing closes.
+export const LABEL_BACKTICKS_PATTERN = /\\.|(`+)(?!`)(?:.*?[^`])\1(?!`)|`+/g;
+
+// A backtick typed as a geresh, between two Hebrew or Arabic letters.
+export const RTL_WORD_BACKTICK_PATTERN = /([\u0590-\u08ff])`(?=[\u0590-\u08ff])/g;
+
+export const BACKTICK_PLACEHOLDER = '\uE000';
+
 export const ALERT_MARKER_PATTERN = /^\[!(NOTE|TIP|IMPORTANT|WARNING|CAUTION)\][ \t]*/i;

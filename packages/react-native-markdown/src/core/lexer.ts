@@ -8,7 +8,9 @@ import {
   footnoteReferenceExtension,
 } from '@/core/extensions/footnote.extension';
 import { inlineMathExtension, mathBlockExtension } from '@/core/extensions/math.extension';
+import { inlineTokenizer } from '@/core/tokenizer';
 import type { ParseOptions } from '@/core/typescript/parser.types';
+import { maskNameBackticks, unmaskTokens } from '@/core/utils/nameBackticks.utils';
 
 const lexerCache = new Map<string, Marked>();
 
@@ -28,6 +30,7 @@ const createLexer = ({
   new Marked({
     gfm,
     breaks,
+    tokenizer: inlineTokenizer,
     extensions: [
       directiveExtension,
       createComponentTagExtension(new Set(componentNames)),
@@ -51,5 +54,11 @@ const getLexer = (options: ParseOptions): Marked => {
   return lexer;
 };
 
-export const lexMarkdown = (source: string, options: ParseOptions): TokensList =>
-  getLexer(options).lexer(source);
+export const lexMarkdown = (source: string, options: ParseOptions): TokensList => {
+  const masked = maskNameBackticks(source);
+  const tokens = getLexer(options).lexer(masked);
+  if (masked !== source) {
+    unmaskTokens(tokens);
+  }
+  return tokens;
+};

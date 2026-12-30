@@ -172,6 +172,113 @@ describe('createDocumentParser', () => {
   });
 });
 
+describe('backticks in link labels', () => {
+  const url = 'https://a.co/plots/1';
+  const link = (value: string) => ({
+    type: 'link',
+    url,
+    title: null,
+    children: [{ type: 'text', value }],
+  });
+  const getInline = (markdown: string) => {
+    const block = parseMarkdown(markdown).blocks[0];
+    return block?.type === 'paragraph' ? block.children : [];
+  };
+
+  it('keeps a link whose label has a lone backtick', () => {
+    expect(getInline(`[ג\`ם 641](${url})`)).toEqual([link('ג`ם 641')]);
+  });
+
+  it('keeps several such links apart', () => {
+    expect(getInline(`[ג\`ם 641](${url}), [ג\`ם 642](${url}) end`)).toEqual([
+      link('ג`ם 641'),
+      { type: 'text', value: ', ' },
+      link('ג`ם 642'),
+      { type: 'text', value: ' end' },
+    ]);
+  });
+
+  it('keeps them inside bold text', () => {
+    expect(getInline(`**[ג\`ם 641](${url}), [ג\`ם 642](${url})**`)).toEqual([
+      {
+        type: 'strong',
+        children: [link('ג`ם 641'), { type: 'text', value: ', ' }, link('ג`ם 642')],
+      },
+    ]);
+  });
+
+  it('keeps bold around one of several such links', () => {
+    expect(getInline(`**[ג\`ם 641](${url})**, [ג\`ם 642](${url})`)).toEqual([
+      { type: 'strong', children: [link('ג`ם 641')] },
+      { type: 'text', value: ', ' },
+      link('ג`ם 642'),
+    ]);
+  });
+
+  it('leaves fenced code and code spans that hold a bracket untouched', () => {
+    const code = '[a`b](c)';
+    expect(parseMarkdown(`\`\`\`\n${code}\n\`\`\``).blocks[0]).toMatchObject({ value: code });
+    expect(getInline('`a[` then `b](c)')[0]).toEqual({ type: 'inlineCode', value: 'a[' });
+  });
+
+  it('keeps the raw source of the block', () => {
+    const markdown = `[ג\`ם 641](${url})`;
+    expect(parseMarkdown(markdown).blocks[0]?.raw).toBe(markdown);
+  });
+
+  it('keeps them inside table cells', () => {
+    const table = parseMarkdown(`| מקטע |\n|---|\n| [ג\`ם 641](${url}) |`).blocks[0];
+    expect(table?.type === 'table' && table.rows[0]?.[0]?.children).toEqual([link('ג`ם 641')]);
+  });
+
+  it('still renders inline code in a label, and links inside inline code as code', () => {
+    expect(getInline(`[a \`b\` c](${url})`)).toMatchObject([
+      {
+        type: 'link',
+        children: [{ value: 'a ' }, { type: 'inlineCode', value: 'b' }, { value: ' c' }],
+      },
+    ]);
+    expect(getInline('`[a](b)`')).toEqual([{ type: 'inlineCode', value: '[a](b)' }]);
+  });
+});
+
+describe('backticks between Hebrew letters', () => {
+  it('keeps bold names and never pairs their backticks into code', () => {
+    expect(parseMarkdown('**ג`ם 641** ו-**ג`ם 642**').blocks[0]).toMatchObject({
+      children: [
+        { type: 'strong', children: [{ value: 'ג`ם 641' }] },
+        { value: ' ו-' },
+        { type: 'strong', children: [{ value: 'ג`ם 642' }] },
+      ],
+    });
+  });
+
+  it('still renders Hebrew inline code', () => {
+    expect(parseMarkdown('הקלידו `שלום` כאן').blocks[0]).toMatchObject({
+      children: [{ value: 'הקלידו ' }, { type: 'inlineCode', value: 'שלום' }, { value: ' כאן' }],
+    });
+  });
+});
+
+describe('tildes', () => {
+  it('keeps number ranges written with a single tilde', () => {
+    const text = 'valve 622: 7.973~11.653 mm, valve 611: 1.2~3.4 mm';
+    expect(parseMarkdown(text).blocks[0]).toMatchObject({
+      children: [{ type: 'text', value: text }],
+    });
+  });
+
+  it('strikes through text between double tildes', () => {
+    expect(parseMarkdown('~5 ~~old~~ new').blocks[0]).toMatchObject({
+      children: [
+        { value: '~5 ' },
+        { type: 'delete', children: [{ value: 'old' }] },
+        { value: ' new' },
+      ],
+    });
+  });
+});
+
 describe('block direction', () => {
   it('takes container direction from the first child with text, skipping code', () => {
     const document = parseMarkdown('> ```\n> code\n> ```\n> שלום\n\n- 123\n- עברית');

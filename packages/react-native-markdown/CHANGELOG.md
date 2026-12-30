@@ -2,6 +2,16 @@
 
 All notable changes to this package are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Strikethrough now needs double tildes, `~~like this~~`. A single `~` stays as text, so two number ranges in one line, such as `7.9~11.6` and `1.2~3.4`, no longer lose their tildes and get crossed out.
+
+### Fixed
+
+- A link whose label has a lone backtick, such as a plot named ``ג`ם 641``, now renders as a link instead of showing its raw Markdown and URL. A backtick between two Hebrew or Arabic letters is always text, so bold around such a name works too. While streaming, a backtick inside a word no longer opens inline code.
+
 ## [0.1.5] - 2026-12-30
 
 ### Fixed

@@ -91,6 +91,13 @@ describe('repairMarkdown', () => {
     expect(repairMarkdown('my_var')).toBe('my_var');
   });
 
+  it('does not open inline code at a backtick inside a word or a link label', () => {
+    const link = '[ג`ם 641](https://a.co)';
+    expect(repairMarkdown(`${link} ו`)).toBe(`${link} ו`);
+    expect(repairMarkdown(`${link}, [ג\`ם 6`)).toBe(`${link}, ג\`ם 6`);
+    expect(repairMarkdown('run `npm i')).toBe('run `npm i`');
+  });
+
   it('hides a partial footnote reference', () => {
     expect(repairMarkdown('Text[^1')).toBe('Text');
     expect(repairMarkdown('Text[^')).toBe('Text');
